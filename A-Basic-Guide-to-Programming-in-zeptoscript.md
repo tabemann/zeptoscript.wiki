@@ -122,6 +122,16 @@ Globals are best avoided when possible but are often the main practical option w
 
 Another note is that class members, which will be mentioned later, are internally implemented as globals, but through module magic are only visible within the definition of a class they are defined in.
 
+## Exceptions
+
+zeptoscript inherits from zeptoforth its exception-handling system and adds some exceptions of its own. Exceptions themselves are simply non-partially-applied execution tokens which are executed if uncaught.
+
+Exceptions are caught through executing execution tokens with `try` ( *xt* -- 0 | *exception* ), which returns either 0, if no exception was raised, or the raised exception.
+
+One very important note in zeptoscript that may not be immediately apparent is that the executed execution token must not remove any items off the top of the stack because if an exception is raised the removed values may be restored to the top of the stack, but if the garbage collector ran in the meantime these values may have become invalid and liable to cause undefined behavior if accessed again or if the garbage collector runs again.
+
+Exceptions are raised with `?raise` ( 0 | *exception* -- ), which raises a provided exception unless `0` is provided, with `averts` ( *flag* "*exception*" -- ), which raises the named exception if *flag* is `false`, and with `triggers` ( *flag* "*exception*" -- ), which raises the named exception if *flag* is `true`.
+
 ## Booleans
 
 Booleans are simply the integrals `0` (for `false`) and `-1` (for `true`), and incidentally are identical representation-wise to their zeptoforth counterparts. These are included in the `zscript` module.
