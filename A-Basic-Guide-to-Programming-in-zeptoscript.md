@@ -118,6 +118,10 @@ Note that one can access word that are not in the current namespace without pull
 
 Globals are created by executing the word `global` ( "*name*" -- ), which creates two words, a getter and a setter. For instance, `global foo` creates the getter `foo@` ( -- *foo* ) and the setter `foo!` ( *foo* -- ).
 
+Globals are best avoided when possible but are often the main practical option when working at the REPL. Note that globals permanently take up room in the heap.
+
+Another note is that class members, which will be mentioned later, are internally implemented as globals, but through module magic are only visible within the definition of a class they are defined in.
+
 ## Booleans
 
 Booleans are simply the integrals `0` (for `false`) and `-1` (for `true`), and incidentally are identical representation-wise to their zeptoforth counterparts. These are included in the `zscript` module.
