@@ -1,0 +1,210 @@
+# Introduction
+
+zeptoscript is a high-level, dynamically-typed language with automatic memory managemnt on top of zeptoforth. It is designed to enable both functional and imperative programming. It also has optional object-orientation layer on top of it in turn.
+
+Before zeptoscript can be used, one must compile `src/common/core.fs` with the latest zeptoforth and then execute `zscript::init-zscript` ( *compile-size* *runtime-size* -- ). When executed while compiling to RAM a heap of *runtime-size* is created, while when compiling to flash a heap of *compile-size* is created. Note that this word, if executed while compiling to flash, will compile to flash an initialization routine that will initialize zeptoscript with a heap of *runtime-size* bytes.
+
+zeptoforth can be re-entered from zeptoscript by executing `enter-zforth`, while zeptoscript can be re-entered from zeptoforth by executing `zscript::enter-zscript`. `enter-zforth` has no effect if one is already in zeptoforth, and likewise `enter-zscript` has no effect if one is already in zeptoscript. Note that if `zscript::enter-zscript` is executed and `zscript::init-zscript` has not already been executed, it is equivalent to executing `65536 65536 zscript::init-zscript`.
+
+In zeptoscript the `zscript` module is the default module, and words in zeptoforth modules must be accessed through `forth::` or `internal::`. Note that extreme care must be taken when accessing words under `forth::` or `internal::` because these words are not aware of zeptoscript, and if, say, the garbage collector runs (due to making an allocation) while non-zeptoscript values that may be mistaken for zeptoscript heap allocations are in either the data stack or the return stack much hilarity may result.
+
+## Basic types
+
+The basic types that you will encounter in zeptoscript are as follows:
+
+* Integrals (with null, small int, and big int subtypes)
+* Symbols
+* Doubles
+* Cell sequences
+* Byte sequences (with normal and constant subtypes)
+* Slices (with cell, normal byte, and constant byte subtypes)
+* Execution tokens (with normal and partially-applied, aka "closure", subtypes)
+* Word values
+* Objects
+* Classes
+
+All of these are included in the `zscript` module except for objects and classes, which are made available by compiling `src/common/oo.fs` and then executing `zscript-oo import`.
+
+## Composite types
+
+On top of these the following composite types are implemented:
+
+* Booleans
+* Records
+* Lists
+* Maps
+* Sets
+* Bit sequences
+* S15.16 fixed-point numbers
+* S31.32 fixed-point numbers
+
+These composite types do not have their own type constants and rather are a matter of how the core types are used.
+
+## Integrals
+
+Integrals are simply 32-bit integers from the user's perspective, but internally null values are special-cased as their own type, "small ints" are integrals that can be unambiguously represented with 31 bits and stored in single cells, and "bit ints" are integrals that require a full 32 bits to be represented and are "boxed" in the heap.
+
+## Symbols
+
+Symbols are unique named values that have single global instances. They are created with `symbol` ( "*name*" -- ), which creates a symbol with the specified name. They always act as true values and equal themselves and nothing else. Their names can be gotten with `symbol>name` ( *symbol* -- *name* ), and they can be converted to unique integral values with `symbol>integral` ( *symbol* -- *integral* ).
+
+## Doubles
+
+Doubles are boxed 64-bit integers that live in the heap. They have their own set of mathematical, logical, and comparison operations independent of those for integrals.
+
+## Sequences and slices
+
+Cell sequences are arrays of values in the form of cells. They have no limitations on what they may contain. Note that they cannot be resized once created, and concatenating them requires creating a new cell sequence and copying the full contents of the original sequences; hence if repeated prepending of elements is desired lists are a better choice (appending can be achieved by prepending each element and then, once complete, reversing the list). However, cell sequences are more space-efficient than lists and can be accessed at any index in O(1) time, so once creation is complete it may be desirable to convert a list to a cell sequence with `zscript-list::list>cells`. On the other hand, if creating sub-sequences is needed, using cell sequences from which slices, which will be discussed below, are created is desirable.
+
+Byte sequences are like cell sequences but are composed of bytes rather than of cells, and hence can only contain integral values from 0 to 255 (using them to represent UTF-8 is an exercise left to the reader). They are more space-efficient than cell sequences due to each element being a single byte. Also note that there is a special subtype of byte sequences known as *constant* byte sequences; instead of directly storing their contents as bytes, they are internally a pair of a pointer to their contents and a length. These are used for string literals compiled into code, and are immutable. Like cell sequences, slices can be created from byte sequences.
+
+Slices are windows into cell sequences and byte sequences, consisting of a reference to their backing cell or byte sequence, an offset from the start of it, and a length. These are generally more efficient than creating a new cell or byte sequence and copying part of the original cell or byte sequence into it. Mutating a cell or byte sequence effectively modifies all slices that can "see" the mutated portion of the cell or byte sequence. Likewise, mutating a cell or byte slice modifies not only the backing cell or byte sequence, but all other slices that can "see" the mutated portion of the backing cell or byte sequence.
+
+## Execution tokens and partial application
+
+Execution tokens refer to words and quotations and may be, as one would expected, executed. They have two subtypes, "normal" execution tokens and partially-applied execution tokens, where values are bound onto an execution token with `bind` which are pushed onto the stack when they are executed prior to the underlying word or quotation being executed. Note that partially-applied execution tokens are also referred to as "closures", as they fit a similar role to closures in other languages, but whether this is apt is up to the user to decide.
+
+## Word values
+
+Word values encapsulate the identity of a word in the dictionary. They may be converted to execution tokens with `word>xt`, their name can be gotten through executing `word-name`, and their flags can be gotten through executing `word-flags`.
+
+## Modules
+
+zeptoscript has modules like those of zeptoforth. They are internally built on top of Forth wordlists, but those are not readily exposed to the user due to being less user-friendly and more error-prone to work with than zeptoscript/zeptoforth modules.
+
+Importing a module into the current namespace is done through executing `import` ( *module* -- ). Removing a module from the current namespace is done through executing `unimport` ( *module* -- ).
+
+Defining a new named module and creating a new namespace within it is done through executing `begin-module` ( "*name*" -- ). Defining a new anonymous module and creating a new namespace within it is done through executing `private-module` ( "*name*" -- ). Ending a module and dropping its namespace is done through executing `end-module` ( -- ). Ending a module and dropping its namespace while pushing the module onto the stack is done through executing `end-module>` ( -- *module* ).
+
+Note that one can access word that are not in the current namespace without pulling in their containing modules. This is done through referencing it through a `::` path, as in `foo::bar::baz` for identifying the word `baz` in the module `bar` in the module `foo`, which is in the current namespace.
+
+## Globals
+
+Globals are created by executing the word `global` ( "*name*" -- ), which creates two words, a getter and a setter. For instance, `global foo` creates the getter `foo@` ( -- *foo* ) and the setter `foo!` ( *foo* -- ).
+
+## Booleans
+
+Booleans are simply the integrals `0` (for `false`) and `-1` (for `true`), and incidentally are identical representation-wise to their zeptoforth counterparts. These are included in the `zscript` module.
+
+## Records
+
+Records are syntactic sugar on top of cell sequences, and can be used interchangeable with them and with cell slices, with the only restriction being that the proper number of elements are available. They are more convenient than if one had to directly use `make-cells`, `>cells`, `cells>`, `@+`, or `!+` to access cell sequences. These are included in the `zscript` module.
+
+Records are defined by executing the word `begin-record` ( "*name*" -- ), such as in `begin-record foo`, which defines a word (e.g. `make-foo`) with the signature ( -- *record* ) for creating a zeroed record, a word (e.g. `>foo`) with the signature ( *xn* ... *x0* -- *record* ) for creating a record from elements taken off the top of the stack in the order of the elements of the record, a word (e.g. `foo>`) with the signature ( *record* -- *xn* ... *x0* ) for placing the elements of a record on the top of the stack in the same order, and a word (e.g. `foo-size`) with the signature ( *record* -- *size* ) for placing the number of elements in the record on the stack.
+
+Elements of a record are defined by executing the word `item:` ( "*name*" -- ), such as in `item: foo`, which defines a word (e.g. `foo@`) with the signature ( *record* -- *x* ) for getting the value of the element in the record, and a word (e.g. `foo!`) with the signature ( *x* *record* -- ) for setting the value of the element in the record.
+
+An example of a record definition is as follows:
+
+```
+begin-record foo
+  item: foo-x
+  item: foo-y
+end-record
+```
+
+## Lists
+
+Lists are simply singly-linked lists of pair cell sequences, ending in the value 0. Each pair's first element is the list's head and each pair's second element is the list's tail. There are a number of words that make them more user-friendly in the `zscript-list` module defined in `src/common/list.fs`, but in many cases pulling this in is not necessary (e.g. `zscript-list::cons` is actually the same as `>pair`).
+
+## Maps
+
+Maps are records which wrap underlying cell sequences which constitute unordered key-value associative arrays. They are implemented as hash tables, and must be initialized with a default size in elements, a hash function, and an equality functions. These are made available by compiling `src/common/map.fs` and then executing `zscript-map import`.
+
+## Sets
+
+Sets are like maps, but instead of being key-value associative arrays rather unordered arrays of unique values. These are made available by compiling `src/common/set.fs` and then executing `zscript-set import`.
+
+## Bit sequences
+
+Bit sequences are implemented on top of byte sequences, and provide a more efficient way of storing multiple binary values than cell sequences or byte sequence of `true` or `false` values. These are included in the `zscript` module.
+
+## S15.16 fixed-point numbers
+
+S15.16 fixed-point numbers are signed fixed-point numbers with 15 bits to the left of the decimal point and 16 bits to the right of the decimal point implemented on top of integrals that range from `-32767;99998` to `32767;99998`. Note that with S15.16 fixed-point numbers the decimal point is `;`. These are made available by first compiling in zeptoforth `extra/common/fixed32.fs` from the zeptoforth source code, then compiling in zeptoscript `src/common/fixed32.fs`, and then executing `zscript-fixed32 import`.
+
+## S31.32 fixed-point numbers
+
+S31.32 fixed-point numbers are signed fixed-point numbers with 31 bits to the left of the decimal point and 32 bits to the right of the decimal point implemented on top of double-cell values that range from `-2147483647,9999999997` to `2147483647,9999999997`. Note that with S31.32 fixed-point numbers the decimal point is `,`. These are made available by compiling `src/common/double.fs` and then executing `zscript-double import`.
+
+## Objects and classes
+
+Objects and classes are made available by compiling `src/common/oo.fs` and executing `zscript-oo import`.
+
+Objects are simply *objects* in the object system. The are instantiated from *classes* and have *methods* and *members*. Methods are declared outside of any given class and any object can have any set of methods, whereas members are local to a class and can only be accessed within said class's definition. Declaring a member creates accessor words such that member `foo` as a getter `foo@` and a setter `foo!`.
+
+Classes underlie objects, with each object being an instance of a class, and methods and members being defined within a given class definition. Note that in addition to ordinary object members there are also class members. However, classes are not directly accessible to the user, and only directly manifest themselves from the user's perspective in that a class `foo` creates an instantiation word `make-foo`, which when called creates an instance of `foo` and, if it is implemented, sends that instance `new`, and in that members can only be accessed for instances of a class for which they were declared.
+
+Methods are declared with `method` ( "*name*" -- ), typically outside of any class definition. To the outside world they appear to be normal words, except that they happen to dispatch their implementation based on the class of their topmost argument, which must be an object of a class which implements the method in question.
+
+Classes are defined with `begin-class` ( "*name*" -- ) and ended with `end-class` ( -- ). Between these, methods are *defined* with `:method` ( "*name*" -- ), which is ended with `;` ( -- ); note that said methods must have already been declared with `method`. Also, within class definitions, object members are defined with `member:` ( "*name*" -- ), class members are defined with `class-member:` ( "*name*" -- ), and private words are defined with `:private` ( "*name*" -- ), which is ended with `;` ( -- ).
+
+An example of object-orientation in action is
+
+```
+zscript-oo import
+
+method next-value ( counter -- next-value )
+
+begin-class inc-counter
+  member: counter
+  
+  :method new { init-counter self -- }
+    init-counter self counter!
+  ;
+  
+  :method next-value { self -- counter }
+    self counter@ dup 1+ self counter!
+  ;
+end-class
+
+begin-class dec-counter
+  member: counter
+  
+  :method new { init-counter self -- }
+    init-counter self counter!
+  ;
+  
+  :method next-value { self -- counter }
+    self counter@ 1- dup self counter!
+  ;
+end-class
+
+method add-counter ( counter group -- )
+method next-values ( group -- next-values )
+
+begin-class counter-group
+  member: counters
+  
+  :method new { self -- }
+    0cells self counters!
+  ;
+
+  :method add-counter { counter self -- }
+    self counters@ counter 1 >cells concat self counters!
+  ;
+  
+  :method next-values { self -- next-values }
+    self counters@ ['] next-value map
+  ;
+end-class
+
+: test ( -- )
+  make-counter-group { group }
+  0 make-inc-counter group add-counter
+  0 make-dec-counter group add-counter
+  16 make-inc-counter group add-counter
+  -16 make-dec-counter group add-counter
+  256 make-inc-counter group add-counter
+  -256 make-dec-counter group add-counter
+  group next-values ['] . iter
+  group next-values ['] . iter
+  group next-values ['] . iter
+;
+```
+
+Executing `test` gives:
+
+```
+test 0 -1 16 -17 256 -257 1 -2 17 -18 257 -258 2 -3 18 -19 258 -259  ok
+```
