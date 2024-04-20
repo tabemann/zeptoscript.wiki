@@ -114,7 +114,33 @@ Defining a new named module and creating a new namespace within it is done throu
 
 Note that one can access word that are not in the current namespace without pulling in their containing modules. This is done through referencing it through a `::` path, as in `foo::bar::baz` for identifying the word `baz` in the module `bar` in the module `foo`, which is in the current namespace.
 
-## Globals
+## Local variables
+
+Locals are defined with the syntax `{` *localn* ... *local0* [ `--` *comment* ] `}`,  where *local0* is taken off the top of the stack and *localn* is the bottom-most value taken off the stack. `--` optionally marks a comment, e.g. when one is using local variables definitions as a stack signature. After they are defined, locals' values may be gotten through simply naming them, and their values may be set with `to` ( *x* "*name*" -- ) or added to with `+to` ( *x* "*name*" -- ). Note that locals are block-scoped, and redefinitions of locals in inner blocks will shadow definitions of locals in outer blocks.
+
+An example of locals in use is as follows:
+
+```
+: foobar { foo -- foo' }
+  foo .
+  foo 2 * to foo
+  1 +to foo
+  foo .
+  begin
+    16 { foo }
+    foo .
+  end
+  foo 1+
+;
+```
+
+The following shows this in action:
+
+```
+1 foobar . 1 3 16 4  ok
+```
+
+## Global variables
 
 Globals are created by executing the word `global` ( "*name*" -- ), which creates two words, a getter and a setter. For instance, `global foo` creates the getter `foo@` ( -- *foo* ) and the setter `foo!` ( *foo* -- ).
 
