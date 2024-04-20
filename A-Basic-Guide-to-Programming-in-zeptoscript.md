@@ -118,7 +118,7 @@ Note that one can access word that are not in the current namespace without pull
 
 ## Constants
 
-Constants are defined with `constant` ( *integral*|*double* "*name*" -- ), which creates a word which pushes an integral or double when executed. Note that constants may *only* be integrals or doubles. It is also recommended that if one wants an arbitrary unique constant value which does not have any "meaning" associated with its value that one use a symbol instead.
+Constants are defined with `constant` ( *integral*|*double*|*byte-sequence* "*name*" -- ), which creates a word which pushes an integral, double, or byte sequence when executed. Note that constants may *only* be integrals, doubles, or byte sequences. It is also recommended that if one wants an arbitrary unique constant value which does not have any "meaning" associated with its value that one use a symbol instead.
 
 ## Local variables
 
