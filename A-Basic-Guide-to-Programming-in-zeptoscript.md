@@ -96,7 +96,7 @@ Cell and byte sequences and slices can be tested for whether a predicate meets a
 
 Execution tokens refer to words and quotations and may be, as one would expected, executed. They have two subtypes, "normal" execution tokens and partially-applied execution tokens, where values are bound onto an execution token with `bind` which are pushed onto the stack when they are executed prior to the underlying word or quotation being executed. Note that partially-applied execution tokens are also referred to as "closures", as they fit a similar role to closures in other languages, but whether this is apt is up to the user to decide.
 
-Execution tokens are gotten through executing `'` ( runtime: "*name*" -- *xt* ), `[']` ( compile-time: "*name*" -- runtime: -- *xt* ), `[:` ... `;]` ( -- *xt* ), and `word>xt` ( *word* -- *xt* ). Execution tokens are partially applied with `bind` ( *xn* ... *x0* *count* *xt* -- *xt'* ).
+Execution tokens are gotten through executing `'` ( runtime: "*name*" -- *xt* ), `[']` ( compile-time: "*name*" -- runtime: -- *xt* ), `[:` ... `;]` ( -- *xt* ), and `word>xt` ( *word* -- *xt* ). Execution tokens are partially applied with `bind` ( *xn* ... *x0* *count* *xt* -- *xt'* ). Execution tokens are executed with `execute` ( *xt* -- ), `?execute` ( *xt* | 0 -- ), `try` ( *xt* -- 0 | *exception* ), and by a variety of higher-order words such as `iter` and `map`.
 
 Note that while partially-applied execution tokens may be used in many places, they cannot be used in all places. In particular they cannot be used as exceptions or for foreign hooks.
 
