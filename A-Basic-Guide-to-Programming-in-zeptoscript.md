@@ -106,7 +106,7 @@ Note that while partially-applied execution tokens may be used in many places, t
 
 ## Word values
 
-Word values encapsulate the identity of a word in the dictionary. They may be converted to execution tokens with `word>xt`, their name can be gotten through executing `word-name`, and their flags can be gotten through executing `word-flags`.
+Word values encapsulate the identity of a word in the dictionary. Word values may be obtained from `find` ( *name* -- *word* | 0 ), which attempts to find a word in the current namespace and either returns it, or if no word was found, returns 0, from `find-all-dict` ( *name* *word* -- *word'* | 0 ), which attempts to find a word in all modules starting from *word* in a given dictionary and returns it, or if no word was found, returns 0, from `flash-latest` ( -- *word* ), which returns the most recently compiled word in the flash dictionary, from `ram-latest` ( -- *word* ), which returns the most recently compiled word in the RAM dictionary, and from `latest` ( -- *word* ), which returns the most recently compiled word They may be converted to execution tokens with `word>xt` ( *word* -- *xt* ), their name can be gotten through executing `word>name` ( *word* -- *name* ), and their flags can be gotten through executing `word>flags` ( *word* -- *flags* ).
 
 ## Modules
 
