@@ -116,6 +116,10 @@ Defining a new named module and creating a new namespace within it is done throu
 
 Note that one can access word that are not in the current namespace without pulling in their containing modules. This is done through referencing it through a `::` path, as in `foo::bar::baz` for identifying the word `baz` in the module `bar` in the module `foo`, which is in the current namespace.
 
+## Constants
+
+Constants are defined with `constant` ( *integral*|*double* "*name*" -- ), which creates a word which pushes an integral or double when executed. Note that constants may *only* be integrals or doubles. It is also recommended that if one wants an arbitrary unique constant value which does not have any "meaning" associated with its value that one use a symbol instead.
+
 ## Local variables
 
 Locals are defined with the syntax `{` *localn* ... *local0* [ `--` *comment* ] `}`,  where *local0* is taken off the top of the stack and *localn* is the bottom-most value taken off the stack. `--` optionally marks a comment, e.g. when one is using local variables definitions as a stack signature. After they are defined, locals' values may be gotten through simply naming them, and their values may be set with `to` ( *x* "*name*" -- ) or added to with `+to` ( *x* "*name*" -- ). Note that locals are block-scoped, and redefinitions of locals in inner blocks will shadow definitions of locals in outer blocks.
