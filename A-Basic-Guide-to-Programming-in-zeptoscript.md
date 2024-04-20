@@ -294,3 +294,17 @@ Executing `test` gives:
 ```
 test 0 -1 16 -17 256 -257 1 -2 17 -18 257 -258 2 -3 18 -19 258 -259  ok
 ```
+
+## Foreign words
+
+All words foreign to zeptoscript are accessed through the `forth` and `internal` modules. Directly doing so is done as part of the implementation of zeptoscript at a low level, but is not recommended for general purpose development, as most of these words which take arguments and return values are distinctly *unsafe* in nature, and if not used with care can result in undefined behavior.
+
+The recommended way of using these words in most case is with the *foreign* words `foreign` ( *in-count* *out-count* "*foreign-name*" "*new-name*" -- ). This takes a word *foreign-name* and wraps it as *new-name* so that *in-count* arguments on the stack before calling *foreign-name* are unwrapped from integrals to Forth cells and afterwards *out-count* return values on the stack are wrapped as integrals. Note that in cases more martialing logic is needed on the user's part to wrap *new-name* to make it more user-friendly.
+
+For foreign single-cell constants one wraps them with `foreign-constant` ( "*foreign-name*" "*new-name*" -- ) which takes the return value of calling *foreign-name* and wraps it as a constant *new-name* which, when called, pushes an integral equivalent to said return value. For foreign double-cell constants there is the equivalent word `foreign-double-constant` ( "*foreign-name*" "*new-name*" -- ).
+
+For foreign variables one wraps them with `foreign-variable` ( "*foreign-name*" "*new-name*" -- ), which creates two accessor words, a getter *new-name*`@` which gets the value of *foreign-name* and then wraps it as an integral, and a setter *new-name*`!` which unwraps an integral on the stack before setting *foreign-name* to it.
+
+For foreign hook variables there is a special word `foreign-hook-variable` ( "*foreign-name*" "*new-name*" -- ), which is like `foreign-variable` except that instead of exposing the variable value as an integral it exposes the variable value as an execution token. Note that partially-applied execution tokens are not accepted for this.
+
+Last but not least, when calling a foreign execution token, e.g. one gotten from a foreign hook variable, one can call it with `execute-foreign` ( ? *in-count* *out-count* *xt* -- ? ), which first unwraps *in-count* arguments on the stack from integrals to Forth cells, calls *xt*, and then wraps *out-count* return values on the stack as integrals.
