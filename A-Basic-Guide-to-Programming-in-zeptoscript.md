@@ -171,6 +171,8 @@ Methods are declared with `method` ( "*name*" -- ), typically outside of any cla
 
 Classes are defined with `begin-class` ( "*name*" -- ) and ended with `end-class` ( -- ). Between these, methods are *defined* with `:method` ( "*name*" -- ), which is ended with `;` ( -- ); note that said methods must have already been declared with `method`. Also, within class definitions, object members are defined with `member:` ( "*name*" -- ), class members are defined with `class-member:` ( "*name*" -- ), and private words are defined with `:private` ( "*name*" -- ), which is ended with `;` ( -- ).
 
+Objects can be tested for whether they have methods with `has-method?` ( *xt* *object* -- *has-method?* ), which returns `true` if the method represented by *xt* is implemented by the class of *object*, and otherwise `false`.
+
 An example of object-orientation in action is
 
 ```
