@@ -42,7 +42,7 @@ These composite types do not have their own type constants and rather are a matt
 
 ## Integrals
 
-Integrals are simply 32-bit integers from the user's perspective, but internally null values are special-cased as their own type, "small ints" are integrals that can be unambiguously represented with 31 bits and stored in single cells, and "bit ints" are integrals that require a full 32 bits to be represented and are "boxed" in the heap.
+Integrals are simply 32-bit integers from the user's perspective, but internally null values are special-cased as their own type, "small ints" are integrals that can be unambiguously represented with 31 bits and stored in single cells, and "bit ints" are integrals that require a full 32 bits to be represented and are "boxed" in the heap. A wide range of arithmetic, logical, and comparison operations on integrals are included in the default `zscript` module.
 
 ## Symbols
 
@@ -50,7 +50,9 @@ Symbols are unique named values that have single global instances. They are crea
 
 ## Doubles
 
-Doubles are boxed 64-bit integers that live in the heap. They have their own set of mathematical, logical, and comparison operations independent of those for integrals.
+Doubles are boxed 64-bit integers that live in the heap. They have their own set of mathematical, logical, and comparison operations independent of those for integrals. Most operations on doubles are defined in `src/common/double.fs` and are imported with `zscript-double import`. These operations are akin to the zeptoforth double-cell operations except that doubles take up one cell rather than two cells on the stack.
+
+Doubles may be converted to integral pairs with `double>2integral` ( *d* -- *x0* *x1* ). Likewise, integral pair may be converted to doubles with `2integral>double` ( *x0* *x1* -- *d* ). These words are in the `zscript` module.
 
 ## Sequences and slices
 
