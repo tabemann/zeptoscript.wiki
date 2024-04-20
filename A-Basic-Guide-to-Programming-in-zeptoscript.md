@@ -121,10 +121,10 @@ Locals are defined with the syntax `{` *localn* ... *local0* [ `--` *comment* ] 
 An example of locals in use is as follows:
 
 ```
-: foobar { foo -- foo' }
+: foobar { foo bar baz -- foo' }
   foo .
-  foo 2 * to foo
-  1 +to foo
+  foo bar * to foo
+  baz +to foo
   foo .
   begin
     16 { foo }
@@ -137,7 +137,7 @@ An example of locals in use is as follows:
 The following shows this in action:
 
 ```
-1 foobar . 1 3 16 4  ok
+1 3 -1 foobar . 1 2 16 3  ok
 ```
 
 ## Global variables
