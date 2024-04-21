@@ -260,6 +260,18 @@ A list can be sorted to create a new list with `sort-list` ( *list* *xt* -- *lis
 
 A list can be tested as to whether a predicate applies to all elements with `all-list` ( *list* *xt* -- *all?* ), where *xt* is ( *element* -- *match?* ), or with `alli-list` ( *list* *xt* -- *all?* ), where *xt* is ( *element* *index* -- *match?* ); note that `true` will be returned for an empty list. A list can be tested as to whether a predicate applies to any element with `any-list` ( *list* *xt* -- *any?* ), where *xt* is ( *element* -- *match?* ), or with `anyi-list` ( *list* *xt* -- *any?* ), where *xt* is ( *element* *index* -- *match?* ); note that `false` will be returned for an empty list. For all of these *index* is indexed from zero.
 
+An example of lists in action is:
+
+```
+#( 0 1 2 )# reverse seq>list 3 swap cons 4 swap cons 5 swap cons ' 2* rev-map-list ' . iter-list
+```
+
+which outputs:
+
+```
+0 2 4 6 8 10  ok
+```
+
 ## Maps
 
 Maps are records which wrap underlying cell sequences which constitute unordered key-value associative arrays. They are implemented as hash tables, and must be initialized with a default size in elements, a hash function, and an equality functions. These are made available by compiling `src/common/map.fs` and then executing `zscript-map import`.
@@ -284,6 +296,25 @@ A map can be tested for whether all key-value pairs meet a predicate with `all-m
 
 A map can be tested for whether any key-value pair meets a predicate with `any-map` ( *map* *xt* -- *any?* ), where *xt* is ( *value* *key* -- *match?* ); note that if the map is empty `false` is returned.
 
+An example of maps in action is:
+
+```
+global my-map
+16 ' hash-bytes ' equal-bytes? make-map my-map!
+0 s" foo" my-map@ insert-map
+16 s" bar" my-map@ insert-map
+256 s" baz" my-map@ insert-map
+65536 s" quux" my-map@ insert-map
+s" foo" my-map@ remove-map
+my-map@ map>key-values [: pair> swap type space . ;] iter
+```
+
+which outputs:
+
+```
+bar 16 quux 65536 baz 256  ok
+```
+
 ## Sets
 
 Sets are like maps, but instead of being key-value associative arrays rather unordered arrays of unique values. These are made available by compiling `src/common/set.fs` and then executing `zscript-set import`.
@@ -306,6 +337,26 @@ A set can be tested for whether all values meet a predicate with `all-set` ( *se
 
 A set can be tested for whether any value meets a predicate with `any-set` ( *set* *xt* -- *any?* ), where *xt* is ( *value* -- *match?* ); note that if the set is empty `false` is returned.
 
+An example of sets in action is as follows:
+
+```
+global my-set
+symbol foo
+symbol bar
+symbol baz
+16 ' symbol>integral ' = make-set my-set!
+foo my-set@ insert-set
+bar my-set@ insert-set
+baz my-set@ insert-set
+my-set@ [: symbol>name type space ;] iter-set
+```
+
+which outputs:
+
+```
+foo bar baz  ok
+```
+
 ## Bit sequences
 
 Bit sequences are implemented on top of byte sequences, and provide a more efficient way of storing multiple binary values than cell sequences or byte sequence of `true` or `false` values. These are included in the `zscript` module.
@@ -315,6 +366,22 @@ Bit sequences can be created with `make-bits` ( *length* -- *bits* ).
 The length of bit sequences can be gotten with `bits>len` ( *bits* -- *length* ).
 
 A bit in a bit sequence can be gotten with `bit@` ( *index* *bits* -- *bit* ). A bit in a bit sequence can be set with `bit!` ( *bit* *index* *bits* -- )
+
+An example of bit sequences in action is:
+
+```
+global my-bits
+16 make-bits my-bits!
+true 4 my-bits@ bit!
+false 8 my-bits@ bit!
+4 my-bits@ bit@ . 8 my-bits bit@ .
+```
+
+which outputs:
+
+```
+-1 0  ok
+```
 
 ## S15.16 fixed-point numbers
 
