@@ -317,7 +317,7 @@ bar 16 quux 65536 baz 256  ok
 
 ## Sets
 
-Sets are like maps, but instead of being key-value associative arrays rather unordered arrays of unique values. These are made available by compiling `src/common/set.fs` and then executing `zscript-set import`.
+Sets are like maps, but instead of being key-value associative arrays rather are unordered arrays of unique values. These are made available by compiling `src/common/set.fs` and then executing `zscript-set import`.
 
 Sets are created with `make-set` ( *init-size* *hash-xt* *equal-xt* -- *set* ), where *init-size* is the initial size of the set in elements, *hash-xt* is a hash function of the signature ( *value* -- *hash* ), and *equal-xt* is an equality function of the signature ( *value0* *value1* -- *equal?* ). Note that while sets will be automatically expanded as needed, it is a good idea to give them a reasonable initial size to avoid having to reallocate the set and regenerate its values' hashes and to reduce the chances of collisions.
 
