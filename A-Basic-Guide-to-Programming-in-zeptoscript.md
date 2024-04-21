@@ -144,7 +144,11 @@ FOO*BAR*BAZ ok
 
 Execution tokens refer to words and quotations and may be, as one would expected, executed. They have two subtypes, "normal" execution tokens and partially-applied execution tokens, where values are bound onto an execution token with `bind` which are pushed onto the stack when they are executed prior to the underlying word or quotation being executed. Note that partially-applied execution tokens are also referred to as "closures", as they fit a similar role to closures in other languages, but whether this is apt is up to the user to decide.
 
-Execution tokens are gotten through executing `'` ( runtime: "*name*" -- *xt* ), `[']` ( compile-time: "*name*" -- runtime: -- *xt* ), `[:` ... `;]` ( -- *xt* ), and `word>xt` ( *word* -- *xt* ). Execution tokens are partially applied with `bind` ( *xn* ... *x0* *count* *xt* -- *xt'* ). Execution tokens are executed with `execute` ( *xt* -- ), `?execute` ( *xt* | 0 -- ), `try` ( *xt* -- 0 | *exception* ), and by a variety of higher-order words such as `iter` and `map`.
+Execution tokens are gotten through executing `'` ( runtime: "*name*" -- *xt* ), `[']` ( compile-time: "*name*" -- runtime: -- *xt* ), `[:` ... `;]` ( -- *xt* ), and `word>xt` ( *word* -- *xt* ).
+
+Execution tokens are partially applied with `bind` ( *xn* ... *x0* *count* *xt* -- *xt'* ). Note that partially-applied execution tokens can be partially applied again any number of times; e.g. `3 2 2 ' zscript-double::*/ bind` is equivalent to `3 1 2 1 ' zscript-double::*/ bind bind`.
+
+Execution tokens are executed with `execute` ( *xt* -- ), `?execute` ( *xt* | 0 -- ), `try` ( *xt* -- 0 | *exception* ), and by a variety of higher-order words such as `iter` and `map`.
 
 Note that while partially-applied execution tokens may be used in many places, they cannot be used in all places. In particular they cannot be used as exceptions or for foreign hooks.
 
@@ -163,15 +167,35 @@ which outputs:
 
 ## Word values
 
-Word values encapsulate the identity of a word in the dictionary. Word values may be obtained from `find` ( *name* -- *word* | 0 ), which attempts to find a word in the current namespace and either returns it, or if no word was found, returns 0, from `find-all-dict` ( *name* *word* -- *word'* | 0 ), which attempts to find a word in all modules starting from *word* in a given dictionary and returns it, or if no word was found, returns 0, from `flash-latest` ( -- *word* ), which returns the most recently compiled word in the flash dictionary, from `ram-latest` ( -- *word* ), which returns the most recently compiled word in the RAM dictionary, and from `latest` ( -- *word* ), which returns the most recently compiled word They may be converted to execution tokens with `word>xt` ( *word* -- *xt* ), their name can be gotten through executing `word>name` ( *word* -- *name* ), and their flags can be gotten through executing `word>flags` ( *word* -- *flags* ).
+Word values encapsulate the identity of a word in the dictionary. Note that they are distinct from execution tokens, and must be converted to execution tokens before they may be executed.
+
+Word values may be obtained from searching the current namespace with `find` ( *name* -- *word* | 0 ), which attempts to find a word in the current namespace and either returns it, or if no word was found, returns 0.
+
+Word values may be obtained from searching an entire dictionary (i.e. the RAM or flash dictionaries) with `find-all-dict` ( *name* *word* -- *word'* | 0 ), which attempts to find a word in all modules starting from *word* in a given dictionary and returns it, or if no word was found, returns 0.
+
+Also, most recently compiled words can be obtained with `flash-latest` ( -- *word* ), which returns the most recently compiled word in the flash dictionary, with `ram-latest` ( -- *word* ), which returns the most recently compiled word in the RAM dictionary, and with `latest` ( -- *word* ), which returns the most recently compiled word.
+
+Word values may be converted to execution tokens with `word>xt` ( *word* -- *xt* ).
+
+The names of word values can be obtained with `word>name` ( *word* -- *name* ).
+
+The flags of word values can be obtained with `word>flags` ( *word* -- *flags* ).
 
 ## Modules
 
 zeptoscript has modules like those of zeptoforth. They are internally built on top of Forth wordlists, but those are not readily exposed to the user due to being less user-friendly and more error-prone to work with than zeptoscript/zeptoforth modules.
 
-Importing a module into the current namespace is done through executing `import` ( *module* -- ). Removing a module from the current namespace is done through executing `unimport` ( *module* -- ).
+Importing a module into the current namespace is done through executing `import` ( *module* -- ).
 
-Defining a new named module and creating a new namespace within it is done through executing `begin-module` ( "*name*" -- ). Defining a new anonymous module and creating a new namespace within it is done through executing `private-module` ( "*name*" -- ). Ending a module and dropping its namespace is done through executing `end-module` ( -- ). Ending a module and dropping its namespace while pushing the module onto the stack is done through executing `end-module>` ( -- *module* ).
+Removing a module from the current namespace is done through executing `unimport` ( *module* -- ).
+
+Defining a new named module and creating a new namespace within it is done through executing `begin-module` ( "*name*" -- ).
+
+Defining a new anonymous module and creating a new namespace within it is done through executing `private-module` ( "*name*" -- ).
+
+Ending a module and dropping its namespace is done through executing `end-module` ( -- ).
+
+Ending a module and dropping its namespace while pushing the module onto the stack is done through executing `end-module>` ( -- *module* ).
 
 Note that one can access word that are not in the current namespace without pulling in their containing modules. This is done through referencing it through a `::` path, as in `foo::bar::baz` for identifying the word `baz` in the module `bar` in the module `foo`, which is in the current namespace.
 
@@ -181,7 +205,13 @@ Constants are defined with `constant` ( *integral*|*double*|*byte-sequence* "*na
 
 ## Local variables
 
-Locals are defined with the syntax `{` *localn* ... *local0* [ `--` *comment* ] `}`,  where *local0* is taken off the top of the stack and *localn* is the bottom-most value taken off the stack. `--` optionally marks a comment, e.g. when one is using local variables definitions as a stack signature. After they are defined, locals' values may be gotten through simply naming them, and their values may be set with `to` ( *x* "*name*" -- ) or added to with `+to` ( *x* "*name*" -- ). Note that locals are block-scoped, and redefinitions of locals in inner blocks will shadow definitions of locals in outer blocks.
+Locals are defined with the syntax `{` *localn* ... *local0* [ `--` *comment* ] `}`,  where *local0* is taken off the top of the stack and *localn* is the bottom-most value taken off the stack. `--` optionally marks a comment, e.g. when one is using local variables definitions as a stack signature.
+
+After they are defined, locals' values may be gotten through simply naming them.
+
+The values of locals can be set with `to` ( *x* "*name*" -- ) or added to with `+to` ( *x* "*name*" -- ).
+
+Note that locals are block-scoped, and redefinitions of locals in inner blocks will shadow definitions of locals in outer blocks.
 
 An example of locals in use is as follows:
 
@@ -250,13 +280,25 @@ Lists are simply singly-linked lists of pair cell sequences, ending in the value
 
 Empty list is `empty` ( -- *list* ). Note that this is `0`, so conditionals treat it as `false` (which it is identical to). Empty list can be tested for with `empty?` ( *list* -- *empty?* ).
 
-The head of a list can be gotten with `head@` ( *list* -- *head* ), and the tail of a list can be gotten with `tail@` ( *list* -- *tail* ). These can be set with `head!` ( *head* *list* -- ) and `tail!` ( *tail* *list* -- ) respectively. Note that these operations are not valid for empty list, so one must test for empty list first.
+The head of a list can be gotten with `head@` ( *list* -- *head* ), and the tail of a list can be gotten with `tail@` ( *list* -- *tail* ). Note that these operations are not valid for empty list, so one must test for empty list first.
 
-The nth element of a list can be gotten with `nth` ( *index* *list* -- *element* ), where *index* is indexed from zero. The nth tail of a list can be gotten with `nth-tail` ( *index* *list* -- *tail* ), where an *index* of zero returns the entire list, and an *index* past the end the list returns empty list. The last element of a list can be gotten with `last` ( *list* -- *element* ).
+The head of a list be set with `head!` ( *head* *list* -- ), and the tail of a list can be set with `tail!` ( *tail* *list* -- ) respectively. Note that these operations are not valid for empty list, so one must test for empty list first. Take care when using these operations because, as mutating operations on lists, they mutate all lists that share the mutated pairs in question.
+
+The nth element of a list can be gotten with `nth` ( *index* *list* -- *element* ), where *index* is indexed from zero.
+
+The nth tail of a list can be gotten with `nth-tail` ( *index* *list* -- *tail* ), where an *index* of zero returns the entire list, and an *index* past the end the list returns empty list.
+
+The last element of a list can be gotten with `last` ( *list* -- *element* ).
 
 The length of a list can be gotten with `list>len` ( *list* -- *length* ).
 
-A list can be converted to a cell sequence with `list>cells` ( *list* -- *sequence* ). A list can be converted to a byte sequence with `list>bytes` ( *list* -- *sequence* ). A cell or byte sequence can be converted to a list with `seq>list` ( *sequence* -- *list* ). A list can be converted to a cell sequence in reverse order with `rev-list>cells` ( *list* -- *sequence* ). A list can be converted to a byte sequence in reverse order with `rev-list>bytes` ( *list* -- *sequence* ).
+A list can be converted to a cell sequence with `list>cells` ( *list* -- *sequence* ). A list can be converted to a byte sequence with `list>bytes` ( *list* -- *sequence* ).
+
+A cell or byte sequence can be converted to a list with `seq>list` ( *sequence* -- *list* ).
+
+A list can be converted to a cell sequence in reverse order with `rev-list>cells` ( *list* -- *sequence* ).
+
+A list can be converted to a byte sequence in reverse order with `rev-list>bytes` ( *list* -- *sequence* ).
 
 A list can be created from elements on the stack in order with `>list` ( *x0* ... *xn* *count* -- *list* ). A list can be created from elements on the stack in reverse order with `>rev-list` ( *xn* ... *x0* *count* -- *list* ).
 
@@ -266,17 +308,27 @@ A list can be shallow-copied to create a new list in the same order with `duplic
 
 A list can be iterated over with `iter-list` ( *list* *xt* -- ), where *xt* is ( *element* -- ), or with `iteri-list` ( *list* *xt* -- ), where *xt* is ( *element* *index* -- ) and *index* is indexed from zero.
 
-A list can be mapped over to create a new list with `map-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *element'* ), or with `mapi-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* *index* -- *element'* ). A list can be mapped over to modify the original list in place with `map!-list` ( *list* *xt* -- ), where *xt* is ( *element* -- *element'* ), or with `mapi!-list` ( *list* *xt* -- ), where *xt* is ( *element* *index* -- *element'* ). A list can be mapped over to create a reversed new list with `rev-map-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *element'* ), or with `rev-mapi-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* *index* -- *element'* ). For all of these *index* is indexed from zero.
+A list can be mapped over to create a new list with `map-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *element'* ), or with `mapi-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* *index* -- *element'* ) and *index* is indexed from zero.
 
-A list can be filtered to create a new list with `filter-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *filter?* ), or with `filteri-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* *index* -- *filter?* ). A list can be filtered to create a new list in reverse order with `rev-filter-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *filter?* ), or with `rev-filteri-list` ( *list* *xt* *list'* ), where *xt* is ( *element* *index* -- *filter?* ). For all of these *index* is indexed from zero.
+A list can be mapped over to modify the original list in place with `map!-list` ( *list* *xt* -- ), where *xt* is ( *element* -- *element'* ), or with `mapi!-list` ( *list* *xt* -- ), where *xt* is ( *element* *index* -- *element'* ) and *index* is indexed from zero.
+
+A list can be mapped over to create a reversed new list with `rev-map-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *element'* ), or with `rev-mapi-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* *index* -- *element'* ) and *index* is indexed from zero.
+
+A list can be filtered to create a new list with `filter-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *filter?* ), or with `filteri-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* *index* -- *filter?* ) and *index* is indexed from zero.
+
+A list can be filtered to create a new list in reverse order with `rev-filter-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *filter?* ), or with `rev-filteri-list` ( *list* *xt* *list'* ), where *xt* is ( *element* *index* -- *filter?* ) and *index* is indexed from zero.
 
 The index of the left-most element of a list matching a predicate can be found with `find-index-list` ( *list* *xt* -- *index* *found?* ), where *xt* is ( *element* -- *match?* ) and *index* is zero-indexed, or with `find-indexi-list` ( *list* *xt* -- *index* *found?* ), where *xt* is ( *element* *index* -- *match?* ) and both *index*es are zero-indexed. If there is no match, the *index* returned is 0.
 
-A list can be left-folded over with `foldl-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *x* *element* -- *x'* ), or with `foldli-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *x* *element *index* -- *x'* ). A list can be right-folded over with `foldr-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *element* *x* -- *x'* ), or with `foldri-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *element* *x* *index* -- *x'* ); note that right-folds are less efficient left-folds because the list must be converted to a cell sequence prior to folding it. For all of these *index* is indexed from zero.
+A list can be left-folded over with `foldl-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *x* *element* -- *x'* ), or with `foldli-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *x* *element *index* -- *x'* ) and *index* is indexed from zero.
+
+A list can be right-folded over with `foldr-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *element* *x* -- *x'* ), or with `foldri-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *element* *x* *index* -- *x'* ) and *index* is indexed from zero; note that right-folds are less efficient left-folds because the list must be converted to a cell sequence prior to folding it.
 
 A list can be sorted to create a new list with `sort-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element0* *element1* -- *less-than?* ).
 
-A list can be tested as to whether a predicate applies to all elements with `all-list` ( *list* *xt* -- *all?* ), where *xt* is ( *element* -- *match?* ), or with `alli-list` ( *list* *xt* -- *all?* ), where *xt* is ( *element* *index* -- *match?* ); note that `true` will be returned for an empty list. A list can be tested as to whether a predicate applies to any element with `any-list` ( *list* *xt* -- *any?* ), where *xt* is ( *element* -- *match?* ), or with `anyi-list` ( *list* *xt* -- *any?* ), where *xt* is ( *element* *index* -- *match?* ); note that `false` will be returned for an empty list. For all of these *index* is indexed from zero.
+A list can be tested as to whether a predicate applies to all elements with `all-list` ( *list* *xt* -- *all?* ), where *xt* is ( *element* -- *match?* ), or with `alli-list` ( *list* *xt* -- *all?* ), where *xt* is ( *element* *index* -- *match?* ) and *index* is indexed from zero; note that `true` will be returned for an empty list.
+
+A list can be tested as to whether a predicate applies to any element with `any-list` ( *list* *xt* -- *any?* ), where *xt* is ( *element* -- *match?* ), or with `anyi-list` ( *list* *xt* -- *any?* ), where *xt* is ( *element* *index* -- *match?* ) and *index* is indexed from zero; note that `false` will be returned for an empty list.
 
 An example of lists in action is:
 
@@ -383,7 +435,9 @@ Bit sequences can be created with `make-bits` ( *length* -- *bits* ).
 
 The length of bit sequences can be gotten with `bits>len` ( *bits* -- *length* ).
 
-A bit in a bit sequence can be gotten with `bit@` ( *index* *bits* -- *bit* ). A bit in a bit sequence can be set with `bit!` ( *bit* *index* *bits* -- )
+A bit in a bit sequence can be gotten with `bit@` ( *index* *bits* -- *bit* ) and *index* is indexed from zero.
+
+A bit in a bit sequence can be set with `bit!` ( *bit* *index* *bits* -- ) and *index* is indexed from zero.
 
 An example of bit sequences in action is:
 
@@ -421,7 +475,15 @@ Note that there is no concept of inheritance in zeptoscript's OO layer and rathe
 
 Methods are declared with `method` ( "*name*" -- ), typically outside of any class definition. To the outside world they appear to be normal words, except that they happen to dispatch their implementation based on the class of their topmost argument, which must be an object of a class which implements the method in question.
 
-Classes are defined with `begin-class` ( "*name*" -- ) and ended with `end-class` ( -- ). Between these, methods are *defined* with `:method` ( "*name*" -- ), which is ended with `;` ( -- ); note that said methods must have already been declared with `method`. Also, within class definitions, object members are defined with `member:` ( "*name*" -- ), class members are defined with `class-member:` ( "*name*" -- ), and private words are defined with `:private` ( "*name*" -- ), which is ended with `;` ( -- ).
+Classes are defined with `begin-class` ( "*name*" -- ) and ended with `end-class` ( -- ).
+
+Between these, methods are *defined* with `:method` ( "*name*" -- ), which is ended with `;` ( -- ); note that said methods must have already been declared with `method`.
+
+Also, within class definitions, object members are defined with `member:` ( "*name*" -- ). Note that these define accessor words of the form of a getter named *name*`@` ( *object* -- *x* ) and a setter named *name*`!` ( *x* *object* -- ) which are only accessible within the class definition; e.g. `class-member: foo` defines `foo@` and `foo!`.
+
+Class members, which are like globals but are only accessible within class definitions are defined with `class-member:` ( "*name*" -- ). Note that these define accessor words of the form of a getter named *name*`@` ( -- *x* ) and a setter named *name*`!` ( *x* -- ) which are only accessible within the class definition; e.g. `class-member: foo` defines `foo@` and `foo!`.
+
+Private words accessible only within class definitions are defined with `:private` ( "*name*" -- ), which is ended with `;` ( -- ).
 
 Objects can be tested for whether they have methods with `has-method?` ( *xt* *object* -- *has-method?* ), which returns `true` if the method represented by *xt* is implemented by the class of *object*, and otherwise `false`.
 
