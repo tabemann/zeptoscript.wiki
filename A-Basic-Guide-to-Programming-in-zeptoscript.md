@@ -92,9 +92,9 @@ Pairs of cell or byte sequences and slices can be concatenated into new cell or 
 
 Pairs of cell or byte sequences or slices can be zipped into new cell sequences of pairs with `zip` ( *sequence0* *sequence1* -- *sequence'* ). Note that the length of the resulting sequence is that of the shortest input. They may also be zipped in-place with `zip!` ( *dest-sequence* *sequence1* -- ). Also, three cell or byte sequences or slices can be similarly zipped into a new cell sequence of triples with `zip3` ( *sequence0* *sequence1* *sequence2* -- *sequence'* ). Likewise, they may also be zipped in-place with `zip3!` ( *dest-sequence* *sequence1* *sequence2* -- ). Note that with the in-place operations all the sequences must be equal in length. Also note that cell and byte sequences can be mixed.
 
-Cell and byte sequences and slices can be tested for whether a predicate meets any element with `any` ( *sequence* *xt* -- *any?* ), where *xt* is ( *element* -- *match?* ). `false` will be returned if *sequence* is empty.
+Cell and byte sequences and slices can be tested for whether a predicate meets any element with `any` ( *sequence* *xt* -- *any?* ), where *xt* is ( *element* -- *match?* ), or with `anyi` ( *sequence* *xt* -- *any?* ), where *xt* is ( *element* *index* -- *match?* ) and *index* is indexed from zero. `false` will be returned if *sequence* is empty.
 
-Cell and byte sequences and slices can be tested for whether a predicate meets all elements with `all` ( *sequence* *xt* -- *all?* ), where *xt* is ( *element* -- *match?* ). `true` will be returned if *sequence* is empty.
+Cell and byte sequences and slices can be tested for whether a predicate meets all elements with `all` ( *sequence* *xt* -- *all?* ), where *xt* is ( *element* -- *match?* ), or with `alli` ( *sequence* *xt* -- *all?* ), where *xt* is ( *element* *index* -- *match?* ) and *index* is indexed from zero. `true` will be returned if *sequence* is empty.
 
 ## Execution tokens and partial application
 
@@ -190,6 +190,36 @@ end-record
 ## Lists
 
 Lists are simply singly-linked lists of pair cell sequences, ending in the value 0. Each pair's first element is the list's head and each pair's second element is the list's tail. There are a number of words that make them more user-friendly in the `zscript-list` module defined in `src/common/list.fs`, but in many cases pulling this in is not necessary (e.g. `zscript-list::cons` is actually the same as `>pair`).
+
+Empty list is `empty` ( -- *list* ). Note that this is `0`, so conditionals treat it as `false` (which it is identical to). Empty list can be tested for with `empty?` ( *list* -- *empty?* ).
+
+The head of a list can be gotten with `head@` ( *list* -- *head* ), and the tail of a list can be gotten with `tail@` ( *list* -- *tail* ). These can be set with `head!` ( *head* *list* -- ) and `tail!` ( *tail* *list* -- ) respectively. Note that these operations are not valid for empty list, so one must test for empty list first.
+
+The nth element of a list can be gotten with `nth` ( *index* *list* -- *element* ), where *index* is indexed from zero. The nth tail of a list can be gotten with `nth-tail` ( *index* *list* -- *tail* ), where an *index* of zero returns the entire list, and an *index* past the end the list returns empty list. The last element of a list can be gotten with `last` ( *list* -- *element* ).
+
+The length of a list can be gotten with `list>len` ( *list* -- *length* ).
+
+A list can be converted to a cell sequence with `list>cells` ( *list* -- *sequence* ). A list can be converted to a byte sequence with `list>bytes` ( *list* -- *sequence* ). A cell or byte sequence can be converted to a list with `seq>list` ( *sequence* -- *list* ). A list can be converted to a cell sequence in reverse order with `rev-list>cells` ( *list* -- *sequence* ). A list can be converted to a byte sequence in reverse order with `rev-list>bytes` ( *list* -- *sequence* ).
+
+A list can be created from elements on the stack in order with `>list` ( *x0* ... *xn* *count* -- *list* ). A list can be created from elements on the stack in reverse order with `>rev-list` ( *xn* ... *x0* *count* -- *list* ).
+
+A list can be exploded into elements on the stack with `list>` ( *list* -- *x0* ... *xn* *count* ).
+
+A list can be shallow-copied to create a new list in the same order with `duplicate-list` ( *list* -- *list'* ). A list can be reversed to create a new list with `rev-list` ( *list* -- *list'* ).
+
+A list can be iterated over with `iter-list` ( *list* *xt* -- ), where *xt* is ( *element* -- ), or with `iteri-list` ( *list* *xt* -- ), where *xt* is ( *element* *index* -- ) and *index* is indexed from zero.
+
+A list can be mapped over to create a new list with `map-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *element'* ), or with `mapi-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* *index* -- *element'* ). A list can be mapped over to modify the original list in place with `map!-list` ( *list* *xt* -- ), where *xt* is ( *element* -- *element'* ), or with `mapi!-list` ( *list* *xt* -- ), where *xt* is ( *element* *index* -- *element'* ). A list can be mapped over to create a reversed new list with `rev-map-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *element'* ), or with `rev-mapi-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* *index* -- *element'* ). For all of these *index* is indexed from zero.
+
+A list can be filtered to create a new list with `filter-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *filter?* ), or with `filteri-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* *index* -- *filter?* ). A list can be filtered to create a new list in reverse order with `rev-filter-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element* -- *filter?* ), or with `rev-filteri-list` ( *list* *xt* *list'* ), where *xt* is ( *element* *index* -- *filter?* ). For all of these *index* is indexed from zero.
+
+The index of the left-most element of a list matching a predicate can be found with `find-index-list` ( *list* *xt* -- *index* *found?* ), where *xt* is ( *element* -- *match?* ) and *index* is zero-indexed, or with `find-indexi-list` ( *list* *xt* -- *index* *found?* ), where *xt* is ( *element* *index* -- *match?* ) and both *index*es are zero-indexed. If there is no match, the *index* returned is 0.
+
+A list can be left-folded over with `foldl-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *x* *element* -- *x'* ), or with `foldli-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *x* *element *index* -- *x'* ). A list can be right-folded over with `foldr-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *element* *x* -- *x'* ), or with `foldri-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *element* *x* *index* -- *x'* ); note that right-folds are less efficient left-folds because the list must be converted to a cell sequence prior to folding it. For all of these *index* is indexed from zero.
+
+A list can be sorted to create a new list with `sort-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element0* *element1* -- *less-than?* ).
+
+A list can be tested as to whether a predicate applies to all elements with `all-list` ( *list* *xt* -- *all?* ), where *xt* is ( *element* -- *match?* ), or with `alli-list` ( *list* *xt* -- *all?* ), where *xt* is ( *element* *index* -- *match?* ); note that `true` will be returned for an empty list. A list can be tested as to whether a predicate applies to any element with `any-list` ( *list* *xt* -- *any?* ), where *xt* is ( *element* -- *match?* ), or with `anyi-list` ( *list* *xt* -- *any?* ), where *xt* is ( *element* *index* -- *match?* ); note that `false` will be returned for an empty list. For all of these *index* is indexed from zero.
 
 ## Maps
 
