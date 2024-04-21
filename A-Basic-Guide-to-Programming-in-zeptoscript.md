@@ -225,9 +225,47 @@ A list can be tested as to whether a predicate applies to all elements with `all
 
 Maps are records which wrap underlying cell sequences which constitute unordered key-value associative arrays. They are implemented as hash tables, and must be initialized with a default size in elements, a hash function, and an equality functions. These are made available by compiling `src/common/map.fs` and then executing `zscript-map import`.
 
+Maps are created with `make-map` ( *init-size* *hash-xt* *equal-xt* -- *map* ), where *init-size* is the initial size of the map in elements, *hash-xt* is a hash function of the signature ( *key* -- *hash* ), and *equal-xt* is an equality function of the signature ( *key0* *key1* -- *equal?* ). Note that while maps will be automatically expanded as needed, it is a good idea to give them a reasonable initial size to avoid having to reallocate the map and regenerate its keys' hashes and to reduce the chances of collisions.
+
+Key-value pairs are inserted into maps with `insert-map` ( *value* *key* *map* -- ). If there is already an entry of with *key* its value will be replaced.
+
+Key-value pairs are removed from maps with `remove-map` ( *key* *map* -- ). Note that maps are never shrunken, even when all the keys have been removed.
+
+Values corresponding to keys are found in maps with `find-map` ( *key* *map* -- *value* *found?* ). If *found?* is `false`, then *value* will be 0. Keys can also be tested for without returning a value with `in-map?` ( *key* *map* -- *found?* ).
+
+Maps can be shallow-copied with `duplicate-map` ( *map* -- *map'* ).
+
+All the keys in a map can be copied into a cell sequence with `map>keys` ( *map* -- *keys* ). All the values in a map can be copied into a cell sequence with `map>values` ( *map* -- *values* ). All the key-value pairs in a map can be copied into a cell sequence of pairs with `map>key-values` ( *map* -- *pairs* ).
+
+All the key-value pairs in a map can be iterated over in an unordered fashion with `iter-map` ( *map* *xt* -- ), where *xt* is ( *value* *key* -- ).
+
+A map can be mapped to a new map in an unordered fashion with `map-map` ( *map* *xt* -- *map'* ), where *xt* is ( *value* *key* -- *value'* ). A map can be mapped in place in an unordered fashion with `map!-map` ( *map* *xt* -- ), where *xt* is ( *value* *key* -- *value'* ).
+
+A map can be tested for whether all key-value pairs meet a predicate with `all-map` ( *map* *xt* -- *all?* ), where *xt* is ( *value* *key* -- *match?* ); note that if the map is empty `true` is returned.
+
+A map can be tested for whether any key-value pair meets a predicate with `any-map` ( *map* *xt* -- *any?* ), where *xt* is ( *value* *key* -- *match?* ); note that if the map is empty `false` is returned.
+
 ## Sets
 
 Sets are like maps, but instead of being key-value associative arrays rather unordered arrays of unique values. These are made available by compiling `src/common/set.fs` and then executing `zscript-set import`.
+
+Sets are created with `make-set` ( *init-size* *hash-xt* *equal-xt* -- *set* ), where *init-size* is the initial size of the set in elements, *hash-xt* is a hash function of the signature ( *value* -- *hash* ), and *equal-xt* is an equality function of the signature ( *value0* *value1* -- *equal?* ). Note that while sets will be automatically expanded as needed, it is a good idea to give them a reasonable initial size to avoid having to reallocate the set and regenerate its values' hashes and to reduce the chances of collisions.
+
+Values are inserted into sets with `insert-set` ( *value* *set* -- ). If there is already an entry of with *value* its value will be replaced.
+
+Values are removed from sets with `remove-set` ( *value* *set* -- ). Note that sets are never shrunken, even when all the values have been removed.
+
+Values can be tested for without returning a value with `in-set?` ( *value* *set* -- *found?* ).
+
+Sets can be shallow-copied with `duplicate-set` ( *set* -- *set'* ).
+
+All the values in a set can be copied into a cell sequence with `set>values` ( *set* -- *values* ).
+
+All the values in a set can be iterated over in an unordered fashion with `iter-set` ( *set* *xt* -- ), where *xt* is ( *value* -- ).
+
+A set can be tested for whether all values meet a predicate with `all-set` ( *set* *xt* -- *all?* ), where *xt* is ( *value* -- *match?* ); note that if the set is empty `true` is returned.
+
+A set can be tested for whether any value meets a predicate with `any-set` ( *set* *xt* -- *any?* ), where *xt* is ( *value* -- *match?* ); note that if the set is empty `false` is returned.
 
 ## Bit sequences
 
