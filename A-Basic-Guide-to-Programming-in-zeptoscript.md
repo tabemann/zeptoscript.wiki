@@ -64,6 +64,8 @@ Slices are windows into cell sequences and byte sequences, consisting of a refer
 
 Zeroed cell and byte sequences are created with `make-cells` ( *count* -- *sequence* ) and `make-bytes` ( *count* -- *sequence* ), respectively. Cell and byte sequences can also be created with elements from the top of the stack with `>cells` ( *x0* ... *xn* *count* -- *sequence* ) and `>bytes` ( *c0* ... *cn* *count* -- *sequence* ). Note that for convenience's sake there also is the syntax `#(` *x0* ... *xn* `)#` for constructing cell sequences and the syntax `#<` *c0* ... *cn* `>#` for constructing byte sequences. Also, byte sequences may be created with the `s"` ... `"` syntax or the `s\"` ... `"` syntax; note that when these are compiled they actually produce *constant* byte sequences as their contents are compiled inline to the code. Additionally, two-element cell sequences can be constructed with `>pair` ( *x0* *x1* -- *pair* ), and three-element cell sequences can be constructed with `>triple` ( *x0* *x1* *x2* -- *triple* ).
 
+`0cells` ( -- *sequence* ) is a shared zero-element cell sequence. `0bytes` ( -- *sequence* ) is a shared zero-element byte sequence.
+
 Cell and byte sequences and slices can be exploded onto the stack with `cells>` ( *sequence* -- *x0* ... *xn* *count* ) and `bytes>` ( *sequence* -- *c0* ... *cn* *count* ), respectively. Additionally, two-element cell sequences and slices can be exploded with `pair>` ( *pair* -- *x0* *x1* ), and three-element cell sequences and slices can be exploded with `triple>` ( *triple* -- *x0* *x1* *x2* ).
 
 The number of elements, whether cells or bytes, in cell and byte sequences and slices can be gotten with `>len` ( *sequence* -- *length* ).
@@ -95,6 +97,30 @@ Pairs of cell or byte sequences or slices can be zipped into new cell sequences 
 Cell and byte sequences and slices can be tested for whether a predicate meets any element with `any` ( *sequence* *xt* -- *any?* ), where *xt* is ( *element* -- *match?* ), or with `anyi` ( *sequence* *xt* -- *any?* ), where *xt* is ( *element* *index* -- *match?* ) and *index* is indexed from zero. `false` will be returned if *sequence* is empty.
 
 Cell and byte sequences and slices can be tested for whether a predicate meets all elements with `all` ( *sequence* *xt* -- *all?* ), where *xt* is ( *element* -- *match?* ), or with `alli` ( *sequence* *xt* -- *all?* ), where *xt* is ( *element* *index* -- *match?* ) and *index* is indexed from zero. `true` will be returned if *sequence* is empty.
+
+An example of cell sequences in action is as follows:
+
+```
+#( 6 1 4 3 9 8 10 2 )# ' 2* map [: swap >pair ;] mapi [: { a b } 1 a @+ 1 b @+ < ;] sort [: pair> swap . . ;] iter
+```
+
+which outputs:
+
+```
+1 2 7 4 3 6 2 8 0 12 5 16 4 18 6 20  ok
+```
+
+An example byte sequences in action is as follows:
+
+```
+#( s" foo" s" bar" s" baz" )# s" *" join [: dup [char] a >= over [char] z <= and if [char] A + [char] a - then ;] map type
+```
+
+which outputs:
+
+```
+FOO*BAR*BAZ ok
+```
 
 ## Execution tokens and partial application
 
