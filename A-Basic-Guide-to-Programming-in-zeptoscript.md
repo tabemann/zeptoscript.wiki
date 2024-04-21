@@ -271,6 +271,12 @@ A set can be tested for whether any value meets a predicate with `any-set` ( *se
 
 Bit sequences are implemented on top of byte sequences, and provide a more efficient way of storing multiple binary values than cell sequences or byte sequence of `true` or `false` values. These are included in the `zscript` module.
 
+Bit sequences can be created with `make-bits` ( *length* -- *bits* ).
+
+The length of bit sequences can be gotten with `bits>len` ( *bits* -- *length* ).
+
+A bit in a bit sequence can be gotten with `bit@` ( *index* *bits* -- *bit* ). A bit in a bit sequence can be set with `bit!` ( *bit* *index* *bits* -- )
+
 ## S15.16 fixed-point numbers
 
 S15.16 fixed-point numbers are signed fixed-point numbers with 15 bits to the left of the decimal point and 16 bits to the right of the decimal point implemented on top of integrals that range from `-32767;99998` to `32767;99998`. Note that with S15.16 fixed-point numbers the decimal point is `;`. These are made available by first compiling in zeptoforth `extra/common/fixed32.fs` from the zeptoforth source code, then compiling in zeptoscript `src/common/fixed32.fs`, and then executing `zscript-fixed32 import`.
