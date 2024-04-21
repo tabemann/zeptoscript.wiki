@@ -570,3 +570,31 @@ For foreign variables one wraps them with `foreign-variable` ( "*foreign-name*" 
 For foreign hook variables there is a special word `foreign-hook-variable` ( "*foreign-name*" "*new-name*" -- ), which is like `foreign-variable` except that instead of exposing the variable value as an integral it exposes the variable value as an execution token. Note that partially-applied execution tokens are not accepted for this.
 
 Last but not least, when calling a foreign execution token, e.g. one gotten from a foreign hook variable, one can call it with `execute-foreign` ( ? *in-count* *out-count* *xt* -- ? ), which first unwraps *in-count* arguments on the stack from integrals to Forth cells, calls *xt*, and then wraps *out-count* return values on the stack as integrals.
+
+## Unsafe words
+
+Sometimes it is necessary to do things that reach outside the zeptoscript world, yet without manually calling `forth::` or `internal::` words. The `unsafe` module in the `zscript` module is provided for this purpose.
+
+One important unsafe word that is heavily used internally is `bytes>addr-len` ( *sequence* -- *address* *length* ), which returns the address and length of a byte sequence or slice in memory as integrals. Note that one must be careful when using this word because if the garbage collector runs *address* is very likely to change unless it belongs to a constant byte sequence.
+
+`>integral` ( *cell* -- *integral* ) casts a raw cell value to an integral.
+
+`integral>` ( *integral* -- *cell* ) cast an integral to a raw cell value. Care must be taken to make sure that the returned cell is not interpreted as an address of an allocation in the heap by the garbage collector when it runs.
+
+`2>integral` ( *cell0* *cell1* -- *integral0* *integral1* ) casts two raw cell values to integrals.
+
+`2integral>` ( *integral0* *integral1* -- *cell0* *cell1* ) casts two integrals to raw cell values. Care must be taken to make sure that the returned cells are not interpreted as addresses of allocations in the heap by the garbage collector when it runs.
+
+`>double` ( *dcell* -- *double* ) casts a raw double-cell value to a double.
+
+`double>` ( *double* -- *dcell* ) cast a double to a raw double-cell value. Care must be taken to make sure that the returned double-cell value is not interpreted as containing addresses of allocations in the heap by the garbage collector when it runs.
+
+`2>double` ( *dcell0* *dcell1* -- *double0* *double1* ) casts two raw double-cell values to doubles.
+
+`2double>` ( *double0* *double1* -- *dcell0* *dcell1* ) casts two doubles to raw double-cell values. Care must be taken to make sure that the returned double-cell values are not interpreted as containing addresses of allocations in the heap by the garbage collector when it runs.
+
+`xt>integral` ( *xt* -- *integral* ) casts an execution token to an integral. Note that the execution token must not be partially-applied
+
+`integral>xt` ( *integral* -- *xt* ) cases an integral to an execution token.
+
+The unsafe words `@` ( *address* -- *x* ), `!` ( *x* *address* -- ), `+!` ( *x* *address* ), `bis!` ( *x* *address* -- ), `bic!` ( *x* *address* -- ), `xor!` ( *x* *address* -- ), `h@` ( *address* -- *h* ), `h!` ( *h* *address* -- ), `h+!` ( *h* *address* ), `hbis!` ( *h* *address* -- ), `hbic!` ( *h* *address* -- ), `hxor!` ( *h* *address* -- ) `c@` ( *address* -- *c* ), `c!` ( *c* *address* -- ), `c+!` ( *c* *address* ), `cbis!` ( *c* *address* -- ), `cbic!` ( *c* *address* -- ), `cxor!` ( *c* *address* -- ), `fill` ( *address* *count* *c* -- ), `here` ( -- *address* ), and `allot` ( *count* -- ) are like their `forth::` counterparts except that they take integrals and arguments and return integrals.
