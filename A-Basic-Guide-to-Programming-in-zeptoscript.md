@@ -2,7 +2,7 @@
 
 zeptoscript is a high-level, dynamically-typed language with automatic memory managemnt on top of zeptoforth. It is designed to enable both functional and imperative programming. It also has optional object-orientation layer on top of it in turn.
 
-Before zeptoscript can be used, one must compile `src/common/core.fs` with the latest zeptoforth and then execute `zscript::init-zscript` ( *compile-size* *runtime-size* -- ). When executed while compiling to RAM a heap of *runtime-size* is created, while when compiling to flash a heap of *compile-size* is created. Note that this word, if executed while compiling to flash, will compile to flash an initialization routine that will initialize zeptoscript with a heap of *runtime-size* bytes.
+Before zeptoscript can be used, one must compile `src/common/core.fs` with the latest zeptoforth, if one is compiling to flash then reboot, and then execute `zscript::init-zscript` ( *compile-size* *runtime-size* -- ). When executed while compiling to RAM a heap of *runtime-size* is created, while when compiling to flash a heap of *compile-size* is created. Note that this word, if executed while compiling to flash, will compile to flash an initialization routine that will initialize zeptoscript with a heap of *runtime-size* bytes.
 
 zeptoforth can be re-entered from zeptoscript by executing `enter-zforth`, while zeptoscript can be re-entered from zeptoforth by executing `zscript::enter-zscript`. `enter-zforth` has no effect if one is already in zeptoforth, and likewise `enter-zscript` has no effect if one is already in zeptoscript. Note that if `zscript::enter-zscript` is executed and `zscript::init-zscript` has not already been executed, it is equivalent to executing `65536 65536 zscript::init-zscript`.
 
