@@ -487,6 +487,10 @@ Private words accessible only within class definitions are defined with `:privat
 
 Objects can be tested for whether they have methods with `has-method?` ( *xt* *object* -- *has-method?* ), which returns `true` if the method represented by *xt* is implemented by the class of *object*, and otherwise `false`.
 
+A class object can be obtained through calling `class@` ( *object* -- *class* ); this is of primary use for testing whether two objects have the same class, as class objects can be compared.
+
+Last but not least, there exists a "type class" (not to be confused with Haskell type classes) mechanism where classes can be created for arbitrary types. These classes are defined with `begin-type-class` ( *type* -- ) rather than the usual `begin-class`. Note that these classes do not have `make-`*class* words, cannot contain instance members, and have no constructors.
+
 An example of object-orientation in action is
 
 ```
@@ -556,6 +560,24 @@ Executing `test` gives:
 ```
 test 0 -1 16 -17 256 -257 1 -2 17 -18 257 -258 2 -3 18 -19 258 -259  ok
 ```
+
+## Special object-orientation words
+
+Optionally a "special object-orientation" source file at `src/common/special_oo.fs`, which defines a module `zscript-special-oo`, and be loaded. It provides the following words for all built-in types:
+
+`show` ( *object* -- *bytes* ) converts *object* to a human-readable byte sequence.
+
+`hash` ( *object* -- *hash* ) converts *object* to an integral hash value.
+
+`equal?` ( *object1* *object0* -- *equal?* ) tests whether *object1* and *object0* have equal values.
+
+`try-show` ( *object* -- *bytes* ) is like `show` except that it tests whether a `show` method is available and calls it if it is, and otherwise returns a default human-readable byte sequence.
+
+`try-hash` ( *object* -- *hash* ) is like `hash` except that it tests whether a `hash` method is available and calls it if it is, and otherwise returns a default hash value (zero to be exact).
+
+`try-equal?` ( *object1* *object0* -- *equal?* ) is like `equal?` except that it tests whether `object0` has an `equal?` method available and calls it if it is, and otherwise compares the addresses of *object1* and *object0*.
+
+Note that all of these words are applied recursively, to take care to not overflow the stacks when applying these to deep data structures, e.g. lists of any size.
 
 ## Foreign words
 
