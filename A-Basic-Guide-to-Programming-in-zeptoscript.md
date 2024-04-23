@@ -1,6 +1,6 @@
 # Introduction
 
-zeptoscript is a high-level, dynamically-typed language with automatic memory managemnt on top of zeptoforth. It is designed to enable both functional and imperative programming. It also has optional object-orientation layer on top of it in turn.
+zeptoscript is a high-level, dynamically-typed language with automatic memory management on top of zeptoforth. It is designed to enable both functional and imperative programming. It also has optional object-orientation layer on top of it in turn.
 
 Before zeptoscript can be used, one must compile `src/common/core.fs` with the latest zeptoforth, if one is compiling to flash then reboot, and then execute `zscript::init-zscript` ( *compile-size* *runtime-size* -- ). When executed while compiling to RAM a heap of *runtime-size* is created, while when compiling to flash a heap of *compile-size* is created. Note that this word, if executed while compiling to flash, will compile to flash an initialization routine that will initialize zeptoscript with a heap of *runtime-size* bytes.
 
