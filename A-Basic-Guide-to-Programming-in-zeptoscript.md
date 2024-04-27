@@ -601,6 +601,8 @@ For foreign variables one wraps them with `foreign-variable` ( "*foreign-name*" 
 
 For foreign hook variables there is a special word `foreign-hook-variable` ( "*foreign-name*" "*new-name*" -- ), which is like `foreign-variable` except that instead of exposing the variable value as an integral it exposes the variable value as an execution token. Note that partially-applied execution tokens are not accepted for this.
 
+For alloting member accessible to foreign words there is the word `foreign-buffer` ( *bytes* "*name*" -- ), which creates a constant *name* that contains the address of an alloted, cell-aligned space *bytes* in size.
+
 Last but not least, when calling a foreign execution token, e.g. one gotten from a foreign hook variable, one can call it with `execute-foreign` ( ? *in-count* *out-count* *xt* -- ? ), which first unwraps *in-count* arguments on the stack from integrals to Forth cells, calls *xt*, and then wraps *out-count* return values on the stack as integrals.
 
 ## Unsafe words
