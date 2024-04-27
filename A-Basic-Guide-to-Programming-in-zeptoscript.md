@@ -40,6 +40,16 @@ On top of these the following composite types are implemented:
 
 These composite types do not have their own type constants and rather are a matter of how the core types are used.
 
+## Memory management
+
+zeptoscript is garbage-collected, and makes use of Cheney's algorithm, a stop-and-copy semispace garbage collection algorithm. This means that only half of the heap can be used at a time. This also means that heap fragmentation is not an issue, whereas some other environments such as MicroPython have had problems with delayed failures due to running out of memory due to heap fragmentation, and that the time needed for garbage collection is proportional to the size of the working set rather than the size of the heap. It also means that the only data structures needed internally to manage memory are pointers to the top and bottom of the "to" and "from" spaces and a "current" pointer in the "to" space.
+
+Some related words are:
+
+`gc` ( -- ), which runs the garbage collector.
+
+`heap-free` ( -- *bytes* ), which returns the number of bytes free in the heap. Note that this specifically does not run the garbage collector, so if one wants to know how much space can still be allocated, run `gc` first.
+
 ## Integrals
 
 Integrals are simply 32-bit integers from the user's perspective, but internally null values are special-cased as their own type, "small ints" are integrals that can be unambiguously represented with 31 bits and stored in single cells, and "big ints" are integrals that require a full 32 bits to be represented and are "boxed" in the heap. A wide range of arithmetic, logical, and comparison operations on integrals are included in the default `zscript` module.
