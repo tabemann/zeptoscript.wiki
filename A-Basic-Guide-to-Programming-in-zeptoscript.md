@@ -42,7 +42,7 @@ These composite types do not have their own type constants and rather are a matt
 
 ## Memory management
 
-zeptoscript is garbage-collected, and makes use of Cheney's algorithm, a stop-and-copy semispace garbage collection algorithm. This means that only half of the heap can be used at a time. This also means that heap fragmentation is not an issue, whereas some other environments such as MicroPython have had problems with delayed failures due to running out of memory due to heap fragmentation, and that the time needed for garbage collection is proportional to the size of the working set rather than the size of the heap. It also means that the only data structures needed internally to manage memory are pointers to the top and bottom of the "to" and "from" spaces and a "current" pointer in the "to" space.
+zeptoscript is garbage-collected, and makes use of Cheney's algorithm, a stop-and-copy semispace garbage collection algorithm. This means that only half of the heap can be used at a time. This also means that heap fragmentation is not an issue, whereas some other environments such as MicroPython have had problems with delayed failures due to running out of memory due to heap fragmentation, and that the time needed for garbage collection is proportional to the size of the working set rather than the size of the heap. It also means that the only data structures needed internally to manage memory are pointers to the top and bottom of the "to" and "from" spaces and "free" and "next" pointers into the "to" space.
 
 Some related words are:
 
