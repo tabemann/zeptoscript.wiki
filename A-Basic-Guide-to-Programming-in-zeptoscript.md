@@ -110,6 +110,14 @@ Cell and byte sequences and slices can be left-folded over with `foldl` ( *x* *s
 
 Cell and byte sequences and slices can be right-folded over with `foldr` ( *x* *sequence* *xt* -- *x'* ), where *xt* is ( *element* *x* -- *x'* ), and `foldri` ( *x* *sequence* *xt* -- *x'* ), where *xt* is ( *element* *x* *index* -- *x'* ) and *index* is zero-indexed.
 
+A cell sequence of *length* elements can be collected from left to right with `collectl-cells` ( *x* *length* *xt* -- *sequence* ), where *xt* is ( *x* -- *x'* *element* ), or with `collectli-cells` ( *x* *length* *xt* -- *sequence* ), where *xt* is ( *x* *index* -- *x'* *element* ) and *index* is indexed from zero.
+
+A cell sequence of *length* elements can be collected from right to left with `collectr-cells` ( *x* *length* *xt* -- *sequence* ), where *xt* is ( *x* -- *x'* *element* ), or with `collectri-cells` ( *x* *length* *xt* -- *sequence* ), where *xt* is ( *x* *index* -- *x'* *element* ) and *index* is indexed from zero.
+
+A byte sequence of *length* elements can be collected from left to right with `collectl-bytes` ( *x* *length* *xt* -- *sequence* ), where *xt* is ( *x* -- *x'* *element* ), or with `collectli-bytes` ( *x* *length* *xt* -- *sequence* ), where *xt* is ( *x* *index* -- *x'* *element* ) and *index* is indexed from zero.
+
+A byte sequence of *length* elements can be collected from right to left with `collectr-bytes` ( *x* *length* *xt* -- *sequence* ), where *xt* is ( *x* -- *x'* *element* ), or with `collectri-bytes` ( *x* *length* *xt* -- *sequence* ), where *xt* is ( *x* *index* -- *x'* *element* ) and *index* is indexed from zero.
+
 Cell and byte sequences and slices can be reversed into new cell and byte sequences with `reverse` ( *sequence* -- *sequence'* ). They may also be reversed in-place with `reverse!` ( *sequence* -- )
 
 Cell and byte sequences and slices can be sorted into new cell and byte sequences with `sort` ( *sequence* *xt* -- *sequence'* ), where *xt* is ( *x0* *x1* -- *less-than?* ). They may also be sorted in-place with `sort!` ( *sequence* *xt* -- ), where *xt* is ( *x0* *x1* -- *less-than?* ).
@@ -353,6 +361,10 @@ The index of the left-most element of a list matching a predicate can be found w
 A list can be left-folded over with `foldl-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *x* *element* -- *x'* ), or with `foldli-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *x* *element *index* -- *x'* ) and *index* is indexed from zero.
 
 A list can be right-folded over with `foldr-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *element* *x* -- *x'* ), or with `foldri-list` ( *x* *list* *xt* -- *x'* ), where *xt* is ( *element* *x* *index* -- *x'* ) and *index* is indexed from zero; note that right-folds are less efficient left-folds because the list must be converted to a cell sequence prior to folding it.
+
+A list of *length* elements can be collected from left to right with `collectl-list` ( *x* *length* *xt* -- *list* ), where *xt* is ( *x* -- *x'* *element* ), or with `collectli-list` ( *x* *length* *xt* -- *list* ), where *xt* is ( *x* *index* -- *x'* *element* ) and *index* is indexed from zero.
+
+A list of *length* elements can be collected from right to left with `collectr-list` ( *x* *length* *xt* -- *list* ), where *xt* is ( *x* -- *x'* *element* ), or with `collectri-list` ( *x* *length* *xt* -- *list* ), where *xt* is ( *x* *index* -- *x'* *element* ) and *index* is indexed from zero.
 
 A list can be sorted to create a new list with `sort-list` ( *list* *xt* -- *list'* ), where *xt* is ( *element0* *element1* -- *less-than?* ).
 
