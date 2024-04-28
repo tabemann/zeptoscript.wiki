@@ -330,6 +330,8 @@ A list can be converted to a byte sequence in reverse order with `rev-list>bytes
 
 A list can be created from elements on the stack in order with `>list` ( *x0* ... *xn* *count* -- *list* ). A list can be created from elements on the stack in reverse order with `>rev-list` ( *xn* ... *x0* *count* -- *list* ).
 
+A list can be created from elements on the stack in order with `#[` ( -- ) with elements being placed on the stack afterwards, followed by `]#` ( -- *list* ). Note that this is less efficient than `>list`, which it uses internally, but removes the need to count the number of elements to put in the list by hand.
+
 A list can be exploded into elements on the stack with `list>` ( *list* -- *x0* ... *xn* *count* ).
 
 A list can be shallow-copied to create a new list in the same order with `duplicate-list` ( *list* -- *list'* ). A list can be reversed to create a new list with `rev-list` ( *list* -- *list'* ).
