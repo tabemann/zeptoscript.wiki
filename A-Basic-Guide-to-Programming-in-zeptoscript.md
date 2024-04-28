@@ -126,6 +126,8 @@ Cell and byte sequences and slices can be tested for whether a predicate meets a
 
 Cell and byte sequences and slices can be tested for whether a predicate meets all elements with `all` ( *sequence* *xt* -- *all?* ), where *xt* is ( *element* -- *match?* ), or with `alli` ( *sequence* *xt* -- *all?* ), where *xt* is ( *element* *index* -- *match?* ) and *index* is indexed from zero. `true` will be returned if *sequence* is empty.
 
+Constant byte sequences can be statically defined with `begin-const-bytes` ( "*name*" -- *start-address* *name* ) followed by any number of `,` ( *x* -- ), to write a cell to the constant byte sequence being defined; `h,` ( *h* -- ), to write a halfword to the constant byte sequence being defined; `c,` ( *c* -- ), to write a byte to the constant byte sequence being defined; and `align,` ( *size* -- ), to align the address being written to a *size* power of two; finished by `end-constant-bytes` ( *start-address* *name* -- ). These constant byte sequences live in the dictionary and take up no space in the heap.
+
 An example of cell sequences in action is as follows:
 
 ```
@@ -138,7 +140,7 @@ which outputs:
 1 2 7 4 3 6 2 8 0 12 5 16 4 18 6 20  ok
 ```
 
-An example byte sequences in action is as follows:
+An example of byte sequences in action is as follows:
 
 ```
 #( s" foo" s" bar" s" baz" )# s" *" join [: dup [char] a >= over [char] z <= and if [char] A + [char] a - then ;] map type
@@ -148,6 +150,22 @@ which outputs:
 
 ```
 FOO*BAR*BAZ ok
+```
+
+An example of constant byte sequences in action is as follows:
+
+```
+begin-const-bytes foo
+  $80 c, $81 c, $82 c, $83 c,
+end-const-bytes
+
+foo ' . iter
+```
+
+which outputs:
+
+```
+128 129 130 131  ok
 ```
 
 ## Execution tokens and partial application
