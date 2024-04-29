@@ -1,6 +1,6 @@
 # Introduction
 
-zeptoscript is a high-level, dynamically-typed language with automatic memory management on top of zeptoforth. It is designed to enable both functional and imperative programming. It also has optional object-orientation layer on top of it in turn.
+zeptoscript is a high-level, dynamically-typed language with automatic memory management on top of zeptoforth. It is designed to enable both functional and imperative programming. It also has optional object-orientation layer on top of it in turn. Additionally, it can be used with cooperative multitasking and message channels.
 
 Before zeptoscript can be used, one must compile `src/common/core.fs` with the latest zeptoforth, if one is compiling to flash then reboot, and then execute `zscript::init-zscript` ( *compile-size* *runtime-size* -- ). When executed while compiling to RAM a heap of *runtime-size* is created, while when compiling to flash a heap of *compile-size* is created. Note that this word, if executed while compiling to flash, will compile to flash an initialization routine that will initialize zeptoscript with a heap of *runtime-size* bytes.
 
@@ -22,6 +22,7 @@ The basic types that you will encounter in zeptoscript are as follows:
 * Word values
 * Objects
 * Classes
+* Continuations
 
 All of these are included in the `zscript` module except for objects and classes, which are made available by compiling `src/common/oo.fs` and then executing `zscript-oo import`.
 
@@ -34,9 +35,11 @@ On top of these the following composite types are implemented:
 * Lists
 * Maps
 * Sets
+* Queues
 * Bit sequences
 * S15.16 fixed-point numbers
 * S31.32 fixed-point numbers
+* Channels
 
 These composite types do not have their own type constants and rather are a matter of how the core types are used.
 
@@ -216,6 +219,14 @@ Word values may be converted to execution tokens with `word>xt` ( *word* -- *xt*
 The names of word values can be obtained with `word>name` ( *word* -- *name* ).
 
 The flags of word values can be obtained with `word>flags` ( *word* -- *flags* ).
+
+## Continuations
+
+Continuations encapsulate the current state of the data and return stacks, which can be returned to any number of times. They are made available by the `zscript` module.
+
+A continuation is gotten through calling `call/cc` ( *xt* -- *x* ), where *xt* is ( *continuation* -- *x* ). This calls the provided execution token and passes in the continuation of the call to `call/cc` as an argument. Then, when *xt* returns, `call/cc` returns what is returned by *xt*.
+
+Note that the continuation can be executed with `execute` or `?execute`, or words that use those internally. In that case it takes the element on the top of the data stack, returns the data and return stacks to the state captured by the continuation, places that element on the top of the data stack, and returns from the `call/cc` call that created the continuation.
 
 ## Modules
 
@@ -467,6 +478,20 @@ which outputs:
 foo bar baz  ok
 ```
 
+## Queues
+
+Queues are simple first-in-first-out queues, which are utilized by the multitasker and message channels. These are made available by compiling `src/common/queue.fs` and then executing `zscript-queue import`. Note that `src/common/list.fs` must be loaded beforehand.
+
+An empty queue can be constructed with `make-queue` ( -- *queue* ).
+
+A queue can be tested for emptiness with `queue-empty?` ( *queue* -- *empty? ).
+
+The number of elements in a queue can be gotten with `queue-size` ( *queue* -- *count* ).
+
+An element can be added onto the end of a queue with `enqueue` ( *element* *queue* -- ).
+
+An element can be removed from the start of a queue with `dequeue` ( *queue* -- *element* *success?* ); if *queue* was not empty *success?* is returned as `true`, otherwise *success?* is returned as `false` and *element* is returned as `0`.
+
 ## Bit sequences
 
 Bit sequences are implemented on top of byte sequences, and provide a more efficient way of storing multiple binary values than cell sequences or byte sequence of `true` or `false` values. These are included in the `zscript` module.
@@ -618,6 +643,14 @@ Optionally a "special object-orientation" source file at `src/common/special_oo.
 `try-equal?` ( *object1* *object0* -- *equal?* ) is like `equal?` except that it tests whether `object0` has an `equal?` method available and calls it if it is, and otherwise compares the addresses of *object1* and *object0*.
 
 Note that all of these words are applied recursively, to take care to not overflow the stacks when applying these to deep data structures, e.g. lists of any size.
+
+## Multitasking and message channels
+
+There is optional support for cooperative multitasking and message channels. Note that this is distinct from zeptoforth multitasking; all zeptoscript multitasking is cooperative rather than preemptive, round-robin rather than priority-scheduled, and takes place within a single zeptoforth task. Also, zeptoscript tasks all share the same physical data and return stacks in memory; when they are not actively executing their stack states are captured by continuations.
+
+Message channels are queue channels with a fixed maximum size. When a task attempts to send a message on a full message channel it will block until a task receives a message from the message channel, freeing up space to enqueue is message; if the message channel was empty and there is a blocked receiving task it will wake up that task. Conversely, when a task attempts to receive a message on an empty message channel it will block until a task sends a message on the message channel, providing it a message to receive; if the message channel was full and there is a blocked sending task it will wake up that task.
+
+Cooperative multitasking is made available by loading `src/common/task.fs` and executing `zscript-task import` afterwards. Message channels are made available by loading `src/common/channel.fs` and executing `zscript-chan import` afterwards; note that `src/common/task.fs` must be loaded beforehand. Both of these are dependent upon `src/common/queue.fs` being loaded beforehand, and thus upon `src/common/list.fs` being loaded before that.
 
 ## Foreign words
 
