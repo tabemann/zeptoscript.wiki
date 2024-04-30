@@ -652,6 +652,38 @@ Message channels are queue channels with a fixed maximum size. When a task attem
 
 Cooperative multitasking is made available by loading `src/common/task.fs` and executing `zscript-task import` afterwards. Message channels are made available by loading `src/common/channel.fs` and executing `zscript-chan import` afterwards; note that `src/common/task.fs` must be loaded beforehand. Both of these are dependent upon `src/common/queue.fs` being loaded beforehand, and thus upon `src/common/list.fs` being loaded before that.
 
+Note that there is no "task" type. Rather inactive tasks consist of continuations and execution tokens, and the active task is simply the current execution context.
+
+### Multitasking
+
+These words are defined in the `zscript-task` module.
+
+A task can be scheduled to execute as an execution token or continuation passed to `schedule` ( *xt* | *continuation* -- ).
+
+The current task can be yielded to the next task to execute with `yield` ( -- ). Note that if there are no other tasks to execute this will return immediately.
+
+The current task can be forked into two tasks with `fork` ( -- *parent?* ). This immediately returns `true` to the parent, and schedules a child task to execute which, when executed, will return control to the point where this was called but `false` will be returned.
+
+The scheduled tasks can be started with `start` ( -- ). Note that if there is one or more scheduled tasks this will never return, or otherwise it will return immediately.
+
+A task in a queue can be dequeued from that queue and scheduled to execute with `wake` ( *queue* -- ).
+
+The current task can be enqueued in a queue and control can be passed to the next scheduled task without rescheduling the current task with `block` ( *queue* -- ). Be aware that if there are no scheduled tasks this will instead return immediately without enqueuing the current task.
+
+The current task can wait for a specified *delay* in ticks after a *start-time* in ticks with `wait-delay` ( *start-time* *delay* -- ). In the mean time control will be yielded to the other scheduled tasks.
+
+The current task can wait for a specified number of *milliseconds* with `ms` ( *milliseconds* -- ).
+
+### Message channels
+
+This words are defined in the `zscript-chan` module.
+
+A message channel can be constructed with a *size* maximum element count with `make-chan` ( *size* -- *channel* ).
+
+A message can be sent to a message channel with `send` ( *message* *channel* -- ). If the message channel is full, block until a task receives a message from the message channel. If the message channel is empty, and a task is blocked on receiving a message from the message channel, wake the blocked task.
+
+A message can be received from a message channel with `recv` ( *channel* -- *message* ) If the message channel is empty, block until a task sends a message to the message channel. If the message channel is full, and a task is blocked on sending a message to the message channel, wake the blocked task.
+
 ## Foreign words
 
 All words foreign to zeptoscript are accessed through the `forth` and `internal` modules. Directly doing so is done as part of the implementation of zeptoscript at a low level, but is not recommended for general purpose development, as most of these words which take arguments and return values are distinctly *unsafe* in nature, and if not used with care can result in undefined behavior.
