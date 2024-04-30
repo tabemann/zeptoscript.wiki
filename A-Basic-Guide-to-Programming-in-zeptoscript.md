@@ -674,6 +674,27 @@ The current task can wait for a specified *delay* in ticks after a *start-time* 
 
 The current task can wait for a specified number of *milliseconds* with `ms` ( *milliseconds* -- ).
 
+An example of multitasking in action is:
+
+```
+zscript-task import
+
+: test ( -- )
+  fork not if begin ." * " 500 ms again then
+  fork not if begin ." + " 125 ms again then
+;
+
+test start
+```
+
+This outputs:
+
+```
+* + + + + * + + + + * + + + + * + + + + * + + + +
+```
+
+and so on.
+
 ### Message channels
 
 This words are defined in the `zscript-chan` module.
@@ -683,6 +704,32 @@ A message channel can be constructed with a *size* maximum element count with `m
 A message can be sent to a message channel with `send` ( *message* *channel* -- ). If the message channel is full, block until a task receives a message from the message channel. If the message channel is empty, and a task is blocked on receiving a message from the message channel, wake the blocked task.
 
 A message can be received from a message channel with `recv` ( *channel* -- *message* ) If the message channel is empty, block until a task sends a message to the message channel. If the message channel is full, and a task is blocked on sending a message to the message channel, wake the blocked task.
+
+An example of message channels in action is:
+
+```
+zscript-task import
+zscript-chan import
+
+16 constant chan-size
+
+: test ( -- )
+  chan-size make-chan { my-chan }
+  fork not if 0 begin dup my-chan send 1+ 125 ms again then
+  fork not if 0 begin 1- dup my-chan send 250 ms again then
+  fork not if begin my-chan recv . again then
+;
+
+test start
+```
+
+Which outputs:
+
+```
+0 -1 1 2 -2 3 4 -3 5
+```
+
+and so on.
 
 ## Foreign words
 
