@@ -662,6 +662,8 @@ A task can be scheduled to execute as an execution token or continuation passed 
 
 The current task can be yielded to the next task to execute with `yield` ( -- ). Note that if there are no other tasks to execute this will return immediately.
 
+The next ready task can be executed without rescheduling the current task with `terminate` ( -- ). Note that if there is no next ready task this will return.
+
 The current task can be forked into two tasks with `fork` ( -- *parent?* ). This immediately returns `true` to the parent, and schedules a child task to execute which, when executed, will return control to the point where this was called but `false` will be returned.
 
 The scheduled tasks can be started with `start` ( -- ). Note that if there is one or more scheduled tasks this will never return, or otherwise it will return immediately.
