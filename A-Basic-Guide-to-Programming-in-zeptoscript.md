@@ -15,6 +15,7 @@ The basic types that you will encounter in zeptoscript are as follows:
 * Integrals (with null, small int, and big int subtypes)
 * Symbols
 * Doubles
+* References
 * Cell sequences
 * Byte sequences (with normal and constant subtypes)
 * Slices (with cell, normal byte, and constant byte subtypes)
@@ -66,6 +67,38 @@ Symbols are unique named values that have single global instances. They are crea
 Doubles are boxed 64-bit integers that live in the heap. They have their own set of mathematical, logical, and comparison operations independent of those for integrals. Most operations on doubles are defined in `src/common/double.fs` and are imported with `zscript-double import`. These operations are akin to the zeptoforth double-cell operations except that doubles take up one cell rather than two cells on the stack.
 
 Doubles may be converted to integral pairs with `double>2integral` ( *d* -- *x0* *x1* ). Likewise, integral pair may be converted to doubles with `2integral>double` ( *x0* *x1* -- *d* ). These words are in the `zscript` module.
+
+## References
+
+References are single-cell mutable values allocated in the heap that can contain any type of value. They are faster than sequences or slices to get and set because they require no indexing or bounds-checking.
+
+To create a reference one applies `ref` ( *x* -- *ref* ) to the value which it is to initially contain.
+
+To get the current value of a reference one applies `ref@` ( *ref* -- *x* ) to the reference.
+
+To set the value of a reference one applies `ref!` ( *x* *ref* -- ) to the reference and the value it is to take.
+
+An example of references in action is:
+
+```
+global my-counter
+
+: counter
+  0 ref { my-count }
+  [: my-counter! 0 ;] call/cc
+  my-count ref@ +
+  my-count ref@ 1+ my-count ref!
+;
+```
+
+after which executing the following gets the following results (after the `.`'s):
+
+```
+0 counter . 0  ok
+0 my-counter@ execute . 1  ok
+0 my-counter@ execute . 2  ok
+0 my-counter@ execute . 3  ok
+````
 
 ## Sequences and slices
 
