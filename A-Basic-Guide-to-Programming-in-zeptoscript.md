@@ -23,7 +23,7 @@ The basic types that you will encounter in zeptoscript are as follows:
 * Word values
 * Objects
 * Classes
-* Continuations
+* Saved states
 
 All of these are included in the `zscript` module except for objects and classes, which are made available by compiling `src/common/oo.fs` and then executing `zscript-oo import`.
 
@@ -85,7 +85,7 @@ global my-counter
 
 : counter
   0 ref { my-count }
-  [: my-counter! 0 ;] call/cc
+  [: my-counter! 0 ;] save
   my-count ref@ +
   my-count ref@ 1+ my-count ref!
 ;
@@ -253,13 +253,13 @@ The names of word values can be obtained with `word>name` ( *word* -- *name* ).
 
 The flags of word values can be obtained with `word>flags` ( *word* -- *flags* ).
 
-## Continuations
+## Saved states
 
-Continuations encapsulate the current state of the data and return stacks, which can be returned to any number of times. They are made available by the `zscript` module.
+Saved states encapsulate the current state of the data and return stacks, which can be returned to any number of times. They are made available by the `zscript` module.
 
-A continuation is gotten through calling `call/cc` ( *xt* -- *x* ), where *xt* is ( *continuation* -- *x* ). This calls the provided execution token and passes in the continuation of the call to `call/cc` as an argument. Then, when *xt* returns, `call/cc` returns what is returned by *xt*.
+A saved state is gotten through calling `save` ( *xt* -- *x* ), where *xt* is ( *save* -- *x* ). This calls the provided execution token and passes in the saved state of the call to `save` as an argument. Then, when *xt* returns, `save` returns what is returned by *xt*.
 
-Note that the continuation can be executed with `execute` or `?execute`, or words that use those internally. In that case it takes the element on the top of the data stack, returns the data and return stacks to the state captured by the continuation, places that element on the top of the data stack, and returns from the `call/cc` call that created the continuation.
+Note that the saved state can be executed with `execute` or `?execute`, or words that use those internally. In that case it takes the element on the top of the data stack, returns the data and return stacks to the state captured by the saved state, places that element on the top of the data stack, and returns from the `save` call that created the saved state.
 
 ## Modules
 
@@ -679,19 +679,19 @@ Note that all of these words are applied recursively, to take care to not overfl
 
 ## Multitasking and message channels
 
-There is optional support for cooperative multitasking and message channels. Note that this is distinct from zeptoforth multitasking; all zeptoscript multitasking is cooperative rather than preemptive, round-robin rather than priority-scheduled, and takes place within a single zeptoforth task. Also, zeptoscript tasks all share the same physical data and return stacks in memory; when they are not actively executing their stack states are captured by continuations.
+There is optional support for cooperative multitasking and message channels. Note that this is distinct from zeptoforth multitasking; all zeptoscript multitasking is cooperative rather than preemptive, round-robin rather than priority-scheduled, and takes place within a single zeptoforth task. Also, zeptoscript tasks all share the same physical data and return stacks in memory; when they are not actively executing their stack states are captured by saved states.
 
 Message channels are queue channels with a fixed maximum size. When a task attempts to send a message on a full message channel it will block until a task receives a message from the message channel, freeing up space to enqueue is message; if the message channel was empty and there is a blocked receiving task it will wake up that task. Conversely, when a task attempts to receive a message on an empty message channel it will block until a task sends a message on the message channel, providing it a message to receive; if the message channel was full and there is a blocked sending task it will wake up that task.
 
 Cooperative multitasking is made available by loading `src/common/task.fs` and executing `zscript-task import` afterwards. Message channels are made available by loading `src/common/channel.fs` and executing `zscript-chan import` afterwards; note that `src/common/task.fs` must be loaded beforehand. Both of these are dependent upon `src/common/queue.fs` being loaded beforehand, and thus upon `src/common/list.fs` being loaded before that.
 
-Note that there is no "task" type. Rather inactive tasks consist of continuations and execution tokens, and the active task is simply the current execution context.
+Note that there is no "task" type. Rather inactive tasks consist of saved states and execution tokens, and the active task is simply the current execution context.
 
 ### Multitasking
 
 These words are defined in the `zscript-task` module.
 
-A task can be scheduled to execute as an execution token or continuation passed to `schedule` ( *xt* | *continuation* -- ).
+A task can be scheduled to execute as an execution token or saved state passed to `schedule` ( *xt* | *save* -- ).
 
 The current task can be yielded to the next task to execute with `yield` ( -- ). Note that if there are no other tasks to execute this will return immediately.
 
