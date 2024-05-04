@@ -525,6 +525,8 @@ An element can be added onto the end of a queue with `enqueue` ( *element* *queu
 
 An element can be removed from the start of a queue with `dequeue` ( *queue* -- *element* *success?* ); if *queue* was not empty *success?* is returned as `true`, otherwise *success?* is returned as `false` and *element* is returned as `0`.
 
+An element can be peeked, i.e. read but not dequeed, from the start of a queue with `peek-queue` ( *queue* -- *element* *success?* ); if *queue* was not empty *success?* is returned as `true`, otherwise *success?* is returned as `false` and *element* is returned as `0`.
+
 ## Bit sequences
 
 Bit sequences are implemented on top of byte sequences, and provide a more efficient way of storing multiple binary values than cell sequences or byte sequence of `true` or `false` values. These are included in the `zscript` module.
@@ -738,7 +740,15 @@ A message channel can be constructed with a *size* maximum element count with `m
 
 A message can be sent to a message channel with `send` ( *message* *channel* -- ). If the message channel is full, block until a task receives a message from the message channel. If the message channel is empty, and a task is blocked on receiving a message from the message channel, wake the blocked task.
 
-A message can be received from a message channel with `recv` ( *channel* -- *message* ) If the message channel is empty, block until a task sends a message to the message channel. If the message channel is full, and a task is blocked on sending a message to the message channel, wake the blocked task.
+A message can be sent to a message channel in a non-blocking fashion with `send-non-block` ( *message* *channel* -- *success?* ). If the message channel was not full, return `true`, else return `false`.
+
+A message can be received from a message channel with `recv` ( *channel* -- *message* ). If the message channel is empty, block until a task sends a message to the message channel. If the message channel is full, and a task is blocked on sending a message to the message channel, wake the blocked task.
+
+A message can be received from a message channel in a non-blocking fashion with `recv-non-block` ( *channel* -- *message* *success?* ). If the message channel was not empty, return the message and `true`, else return `0` and `false`. If the message channel is full, and a task is blocked on sending a message to the message channel, wake the blocked task.
+
+A message can be peeked, i.e. read but not dequeued, from a message channel with `peek` ( *channel* -- *message* ). If the message channel is empty, block until a task sends a message to the message channel.
+
+A message can be peeked, i.e. read but not dequeued, in a non-blocking fashion from a message channel with `peek-non-block` ( *channel* -- *message* *success?* ). If the message channel is not empty, return the message and `true`, else return `0` and `false`.
 
 An example of message channels in action is:
 
