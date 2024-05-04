@@ -271,7 +271,7 @@ Removing a module from the current namespace is done through executing `unimport
 
 Defining a new named module and creating a new namespace within it is done through executing `begin-module` ( "*name*" -- ).
 
-Defining a new anonymous module and creating a new namespace within it is done through executing `private-module` ( "*name*" -- ).
+Defining a new anonymous module and creating a new namespace within it is done through executing `private-module` ( -- ).
 
 Ending a module and dropping its namespace is done through executing `end-module` ( -- ).
 
