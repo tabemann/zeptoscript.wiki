@@ -1,8 +1,77 @@
 ## Introduction
 
-[add more here]
+zeptoscript has support for cooperative multitasking, also known as *coroutines*. These are found in the `zscript-task` module defined in `src/common/task.fs`. This is dependent upon queues in the `zscript-queue` module defined in `src/common/queue.fs`.
 
 One important note about multitasking in zeptoscript is that there is no concept of a "task object". Tasks are simply *saved states*, which are similar but not identical to *continuations* à la Scheme, which are created each time they are *yielded*.
+
+To start executing scheduled tasks one simply calls `start` ( -- ). This will only return when the last task terminates.
+
+To *yield* the current task, to execute the next task in the task queue, one executes `yield` ( -- ). Note that this returns immediately if there are no queued tasks.
+
+There are two ways to create a task. The first is to pass a thunk or saved state to `schedule` ( *xt* | *save* -- ), which places the new task at the rear of the task queue.
+
+An example of this is:
+
+```
+zscript-task import
+
+: run-test ( -- )
+  [: 16 0 ?do i . 250 ms loop terminate ;] schedule
+  start
+;
+```
+
+Executing `run-test` outputs:
+
+```
+0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15  ok
+```
+
+The second is to call `fork` ( -- *parent?* ), which creates a new task which will continue executing at the point that `fork` would return `false`, and which immediately returns `true` in the parent task. This can be seen here:
+
+```
+zscript-task import
+
+: run-test ( -- )
+  fork not if
+    fork not if
+      cr ." In child's child! " terminate
+    else
+      cr ." In child! " terminate
+    then
+  else
+    cr ." In parent! "
+    start
+  then
+;
+```
+
+Executing `run-test` outputs:
+
+```
+In parent! 
+In child! 
+In child's child!  ok
+```
+
+To terminate the current task one calls `terminate` ( -- ), as seen above. An example of the control flow provided by `fork`, `start`, and `terminate` is as follows:
+
+```
+zscript-task import
+
+: run-test ( -- )
+  fork not if ." BAR! " terminate then
+  ." FOO! "
+  start
+  ." BAZ! "
+;
+```
+
+Executing `run-test` outputs:
+
+```
+FOO! BAR! BAZ!  ok
+```
 
 ## Blocking waits
 
