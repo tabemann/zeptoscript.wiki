@@ -195,7 +195,7 @@ Conversely, when a message channel with a blocked receiving task is sent to, or 
 
 ## Joining
 
-So you are probably wondering how on Earth you "join" a task when there is no such thing as a "task object". This is accomplished by creating a channel shared by both the task to be waited for and the waiting task, where the waiting task will receive on the channel for each task to be waited for. Note that the "size" of each channel must be at least as large as the number of tasks being waited for, so they will not block when they are about to terminate.
+So you are probably wondering how on Earth you "join" a task when there is no such thing as a "task object". This is accomplished by creating a message channel shared by both the task to be waited for and the waiting task, where the waiting task will receive on the message channel for each task to be waited for. Note that the "size" of each message channel must be at least as large as the number of tasks being waited for, so they will not block when they are about to terminate.
 
 This is demonstrated by the following:
 
