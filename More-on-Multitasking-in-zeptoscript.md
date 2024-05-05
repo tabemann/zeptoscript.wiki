@@ -73,6 +73,49 @@ Executing `run-test` outputs:
 FOO! BAR! BAZ!  ok
 ```
 
+## Message Channels
+
+Message channels are simple first-in-first-out (FIFO) queues permitting both blocking and non-blocking accesses, and also permitting "peeking" where the message at the head of the queue can be fetched without dequeuing it. Message channels have a fixed number of elements set when they are created, and receiving or peeking on an empty message queue and sending on a full message queue will block unless one is using non-blocking operations.
+
+Message channels are created with `make-chan` ( *size* -- *channel* ), where *size* is the maximum number of permitted elements. Newly-created message channels are empty.
+
+Message channels are sent to with `send` ( *message* *channel* -- ) in a blocking fashion, or with `send-non-block` ( *message* *channel* -- *success?* ) in a non-blocking fashion. Note that `send-non-block` returns `true` for *success?* when a message was successfully sent, and `false` for *success?* when no message was sent.
+
+Message channels are received from with `recv` ( *channel* -- *message* ) in a blocking fashion, or with `recv-non-block` ( *channel* -- *message* *success?* ) in a non-blocking fashion. Note that `recv-non-block` returns `true` for *success?* when a message can be received, and `false` for *success?* along with `0` for *message* when no message is available.
+
+Message channels are peeked, i.e. fetching the message at the head of the queue without dequeuing it, with `peek` ( *channel* -- *message* ) in a blocking fashion, or with `peek-non-block` ( *channel* -- *message* *success?* ) in a non-blocking fashion. Note that `peek-non-block` returns `true` for *success?* when a message can be peeked, and `false` for *success?* along with `0` for *message* when no message is available.
+
+## Producers and consumers
+
+A common use of message channels is for connecting producers with consumers. Any number of producers may send messages to message channels, and any number of consumers may receive messages from message channels. An example of this is as follows:
+
+```
+zscript-task import
+zscript-chan import
+
+symbol done
+
+: run-test ( -- )
+  1 make-chan { my-chan }
+  fork not if 32 0 ?do i my-chan send 1 +loop done my-chan send terminate then
+  fork not if -32 -1 ?do i my-chan send -1 +loop done my-chan send terminate then
+  fork not if
+    0 { done-count }
+    begin done-count 2 < while
+      my-chan recv dup done <> if . else drop 1 +to done-count then
+    repeat
+    terminate
+  then
+  start
+;
+```
+
+Executing `run-test` outputs:
+
+```
+0 1 -1 2 -2 3 -3 4 -4 5 -5 6 -6 7 -7 8 -8 9 -9 10 -10 11 -11 12 -12 13 -13 14 -14 15 -15 16 -16 17 -17 18 -18 19 -19 20 -20 21 -21 22 -22 23 -23 24 -24 25 -25 26 -26 27 -27 28 -28 29 -29 30 -30 31 -31 -32  ok
+```
+
 ## Blocking waits
 
 A simple sort of blocking wait is the time delay. This is implemented through `wait-delay` ( *start-time* *delay* -- ), where *start-time* is the starting time in ticks, as given by `systick-counter` ( -- *ticks* ), and *delay* is the delay from that time in ticks. Note that one tick is equivalent to 100 microseconds. Note that time delays involve the current task being repeatedly yielded until the time represented by *start-time* plus *delay* is reached.
