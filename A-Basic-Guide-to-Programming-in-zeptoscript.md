@@ -261,6 +261,10 @@ A saved state is gotten through calling `save` ( *xt* -- *x* ), where *xt* is ( 
 
 Note that the saved state can be executed with `execute` or `?execute`, or words that use those internally. In that case it takes the element on the top of the data stack, returns the data and return stacks to the state captured by the saved state, places that element on the top of the data stack, and returns from the `save` call that created the saved state.
 
+## Lazy evaluation
+
+Lazy evaluation is carried out by creating execution tokens that serve as *thunks*, and then forcing them with `force` ( *xt* | *force* -- *x* ). When `force` is called it transparently replaces the original execution token with a value that encapsulates the value gotten from forcing the thunk, and this value will be returned with subsequent calls to `force` against that value.
+
 ## Modules
 
 zeptoscript has modules like those of zeptoforth. They are internally built on top of Forth wordlists, but those are not readily exposed to the user due to being less user-friendly and more error-prone to work with than zeptoscript/zeptoforth modules.
