@@ -6,7 +6,41 @@ One important note about multitasking in zeptoscript is that there is no concept
 
 To start executing scheduled tasks one simply calls `start` ( -- ). This will only return when the last task terminates.
 
-To *yield* the current task, to execute the next task in the task queue, one executes `yield` ( -- ). Note that this returns immediately if there are no queued tasks.
+To *yield* the current task, to execute the next task in the task queue, one executes `yield` ( -- ). Note that this returns immediately if there are no queued tasks. An example of this in action is:
+
+```
+zscript-task import
+
+: run-test ( -- )
+  fork not if 16 0 ?do ." FOO " yield loop terminate then
+  fork not if 16 0 ?do ." BAR " yield loop terminate then
+  start
+;
+```
+
+Executing `run-test` outputs:
+
+```
+FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR FOO BAR  ok
+```
+
+Here is the same code but without `yield`:
+
+```
+zscript-task import
+
+: run-test ( -- )
+  fork not if 16 0 ?do ." FOO " loop terminate then
+  fork not if 16 0 ?do ." BAR " loop terminate then
+  start
+;
+```
+
+Executing `run-test` outputs:
+
+```
+FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR  ok
+```
 
 There are two ways to create a task. The first is to pass a thunk or saved state to `schedule` ( *xt* | *save* -- ), which places the new task at the rear of the task queue.
 
