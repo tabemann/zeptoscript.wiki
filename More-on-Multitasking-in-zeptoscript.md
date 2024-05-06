@@ -288,3 +288,110 @@ A: 0 B: 0 C: 0 A: 1 B: 1 A: 2 A: 3 B: 2 C: 1 A: 4 A: 5 B: 3 A: 6 A: 7 B: 4 C: 2 
 ```
 
 Here the tasks created by `task-a`, `task-b`, and `task-c` send messages on `join-chan` just before they call `terminate`, and the task created by `join-task` receives three messages, one for each of the tasks being joined, prior to printing `DONE!`.
+
+## Broadcasting
+
+The message channels we have seen are ones for single tasks to receive messages at a time. However, it might be desired to send messages to multiple tasks at a time. This can be achieved through creating one task which receives commands, and uses them to send messages to multiple other tasks. An example of this is below:
+
+```
+zscript-task import
+zscript-chan import
+zscript-queue import
+
+symbol done
+symbol do-send
+symbol do-subscribe
+symbol do-terminate
+
+global wait-count
+
+: relay-task ( -- cmd-chan )
+  1 make-chan { cmd-chan }
+  fork not if
+    make-queue ref { send-queue }
+    begin
+      cmd-chan recv pair> over do-send = if
+        nip { msg }
+        make-queue { new-queue }
+        begin send-queue ref@ dequeue while
+          dup new-queue enqueue
+          msg swap send
+        repeat
+        drop
+        new-queue send-queue ref!
+      else
+        over do-subscribe = if
+          send-queue ref@ enqueue drop
+        else
+          swap do-terminate = if
+            drop terminate
+          else
+            drop
+          then
+        then
+      then
+    again
+  then
+  cmd-chan
+;
+
+: subscribe { subscribe-chan cmd-chan -- }
+  do-subscribe subscribe-chan >pair cmd-chan send
+;
+
+: broadcast { msg cmd-chan -- }
+  do-send msg >pair cmd-chan send
+;
+
+: send-task { end-index start-index incr cmd-chan -- }
+  fork not if
+    end-index start-index ?do i cmd-chan broadcast incr +loop
+    wait-count@ 1- wait-count!
+    done cmd-chan broadcast
+    terminate
+  then
+;
+
+: recv-task { label cmd-chan -- }
+  fork not if
+    1 make-chan { recv-chan }
+    recv-chan cmd-chan subscribe
+    begin wait-count@ 0> while
+      recv-chan recv dup done <> if label type . else drop then
+    repeat
+    terminate
+  then
+;
+
+: terminate-task { cmd-chan -- }
+  fork not if
+    1 make-chan { recv-chan }
+    recv-chan cmd-chan subscribe
+    begin wait-count@ 0> while
+      recv-chan recv drop
+    repeat
+    do-terminate 0 >pair cmd-chan send
+    terminate
+  then
+;
+
+: run-test ( -- )
+  relay-task { cmd-chan }
+  s" A: " cmd-chan recv-task
+  s" B: " cmd-chan recv-task
+  s" C: " cmd-chan recv-task
+  cmd-chan terminate-task
+  10 0 1 cmd-chan send-task
+  -10 -1 -1 cmd-chan send-task
+  3 wait-count!
+  start
+;
+```
+
+Executing `run-test` outputs:
+
+```
+A: 0 B: 0 C: 0 A: -1 B: -1 C: -1 A: 1 B: 1 C: 1 A: -2 B: -2 C: -2 A: 2 B: 2 C: 2 A: -3 B: -3 C: -3 A: 3 B: 3 C: 3 A: -4 B: -4 C: -4 A: 4 B: 4 C: 4 A: -5 B: -5 C: -5 A: 5 B: 5 C: 5 A: -6 B: -6 C: -6 A: 6 B: 6 C: 6 A: -7 B: -7 C: -7 A: 7 B: 7 C: 7 A: -8 B: -8 C: -8 A: 8 B: 8 C: 8 A: -9 B: -9 C: -9 A: 9 B: 9 C: 9 A: -10 B: -10 C: -10  ok
+```
+
+Here we have a task acting as an intermediary, receiving messages on one message channel, and then sending them to each of the destination message channels per its internal queue of message channels. This intermediary task acts on commands sent to its command message channel, which take the form of a pair of a command type and an associated value, including messages to *subscribe* a message channel to it, to *send* a message to the subscribed message channels, and to *terminate* the intermediary task. Note that a `done` message is used to wake up tasks waiting on messages from the intermediary task without requiring them to spin-wait in a non-blocking fashion.
