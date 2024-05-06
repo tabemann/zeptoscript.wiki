@@ -697,7 +697,7 @@ Note that there is no "task" type. Rather inactive tasks consist of saved states
 
 These words are defined in the `zscript-task` module.
 
-A task can be scheduled to execute as an execution token or saved state passed to `schedule` ( *xt* | *save* -- ).
+A new task can be spawned with `spawn` ( *xt* -- ).
 
 The current task can be yielded to the next task to execute with `yield` ( -- ). Note that if there are no other tasks to execute this will return immediately.
 
@@ -714,6 +714,8 @@ The current task can be enqueued in a queue and control can be passed to the nex
 The current task can wait for a specified *delay* in ticks after a *start-time* in ticks with `wait-delay` ( *start-time* *delay* -- ). In the mean time control will be yielded to the other scheduled tasks.
 
 The current task can wait for a specified number of *milliseconds* with `ms` ( *milliseconds* -- ).
+
+Each task has task-local storage, which can be gotten with `task-local@` ( -- *task-local* ) and set with `task-local!` ( *task-local* -- ). Note that a new task inherits its task-local storage from its parent task.
 
 An example of multitasking in action is:
 
