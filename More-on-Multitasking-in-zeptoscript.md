@@ -42,7 +42,7 @@ Executing `run-test` outputs:
 FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO FOO BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR BAR  ok
 ```
 
-There are two ways to create a task. The first is to pass a thunk or saved state to `schedule` ( *xt* | *save* -- ), which places the new task at the rear of the task queue.
+There are two ways to create a task. The first is to pass a thunk to `spawn` ( *xt* -- ), which places the new task at the rear of the task queue.
 
 An example of this is:
 
@@ -105,6 +105,47 @@ Executing `run-test` outputs:
 
 ```
 FOO! BAR! BAZ!  ok
+```
+
+Each task has task-local storage, which it inherits from its parent task. It can be gotten with `task-local@` ( -- *task-local* ) and set with `task-local!` ( *task-local* -- ). An example of this in action is:
+
+```
+zscript-task import
+zscript-map import
+
+symbol foo
+
+: make-task-local ( -- )
+  16 ['] symbol>integral ['] = make-map task-local!
+;
+
+: run-test ( -- )
+  make-task-local
+  0 foo task-local@ insert-map
+  fork not if
+    10 0 ?do foo task-local@ find-map drop . yield loop
+    terminate
+  then
+  make-task-local
+  16 foo task-local@ insert-map
+  fork not if
+    10 0 ?do foo task-local@ find-map drop . yield loop
+    terminate
+  then
+  make-task-local
+  256 foo task-local@ insert-map
+  fork not if
+    10 0 ?do foo task-local@ find-map drop . yield loop
+    terminate
+  then
+  start
+;
+```
+
+Executing `run-test` outputs:
+
+```
+0 16 256 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256  ok
 ```
 
 ## Message Channels
