@@ -1,8 +1,16 @@
-## Introduction
+# Introduction
 
-zeptoscript has support for cooperative multitasking, also known as *coroutines*. These are found in the `zscript-task` module defined in `src/common/task.fs`. This is dependent upon queues in the `zscript-queue` module defined in `src/common/queue.fs`.
+zeptoscript has support for cooperative multitasking, also known as *symmetric coroutines*. These are found in the `zscript-task` module defined in `src/common/task.fs`. This is dependent upon queues in the `zscript-queue` module defined in `src/common/queue.fs`.
 
-One important note about multitasking in zeptoscript is that there is no concept of a "task object". Tasks are simply *saved states*, which are similar but not identical to *continuations* à la Scheme, which are created each time they are *yielded*.
+Cooperative multitasking involves one or more tasks in a queue of ready tasks, along with zero or more blocked tasks in other queues. A single operation is used to switch between tasks, and switching between tasks always switches to the task at the head of the queue of ready tasks.
+
+zeptoscript also has support for *asymmetric coroutines*. These are found in the `zscript-coroutine` module defined in `src/common/coroutine.fs`.
+
+Asymmetric coroutines involves resuming suspended coroutines, passing them values, and suspending running coroutines, passing values to that which had resumed them. In many ways they are similar to *generators* in languages such as Python, but they are more general than them.
+
+# Symmetric coroutines
+
+One important note about symmetric coroutines in zeptoscript is that there is no concept of a "task object". Tasks are simply *saved states*, which are similar but not identical to *continuations* à la Scheme, which are created each time they are *yielded*.
 
 To start executing scheduled tasks one simply calls `start` ( -- ). This will only return when the last task terminates.
 
@@ -436,3 +444,94 @@ A: 0 B: 0 C: 0 A: -1 B: -1 C: -1 A: 1 B: 1 C: 1 A: -2 B: -2 C: -2 A: 2 B: 2 C: 2
 ```
 
 Here we have a task acting as an intermediary, receiving messages on one message channel, and then sending them to each of the destination message channels per its internal queue of message channels. This intermediary task acts on commands sent to its command message channel, which take the form of a pair of a command type and an associated value, including messages to *subscribe* a message channel to it, to *send* a message to the subscribed message channels, and to *terminate* the intermediary task. Note that a `done` message is used to wake up tasks waiting on messages from the intermediary task without requiring them to spin-wait in a non-blocking fashion.
+
+# Asymmetric coroutines
+
+Asymmetric coroutines are started with `make-coroutine` ( *xt* -- *coroutine* ), which takes an execution token and returns a coroutine in a *suspended* state that will execute that execution token, passing it the value passed to `resume`, when it is first resumed. Note that when the execution token is done executing, the last value on the stack is passed to the last caller of `resume` and after that point the coroutine is *dead*.
+
+Asymmetric coroutines are resumed with `resume` ( *x* *coroutine* -- *x'* ), passing control to the coroutine. The value *x* is passed to the coroutine when it executes, either being returned by the coroutine's call to `suspend`, or if the coroutine had not been executed before being passed as an argument to the execution token which was passed into `make-coroutine`.
+
+Asymmetric coroutines are suspended with `suspend` ( *x* -- *x'* ), passing control to that which had last resumed the coroutine. The value *x* is returned by the last call to `resume` which had resumed the coroutine. The next time `resume` is called for the coroutine, the argument passed to `resume` is returned by `suspend`.
+
+The state of an a coroutine can be gotten with `coroutine-state@` ( *coroutine* -- *state* ), where *state* may be one of `suspended`, `running`, or `dead`.
+
+The current coroutine can be gotten with `current-coroutine` ( -- *coroutine* ).
+
+Coroutines have coroutine-local state, that can be gotten with `coroutine-local@` ( -- *x* ) and set with `coroutine-local!` ( *x* -- ). Coroutines inherit the coroutine-local state from when they were created. Note that there is a coroutine-local state that exists outside any coroutine which is used for initializing coroutines' coroutine-local states.
+
+There are the following exceptions related to asymmetric coroutines:
+
+`x-not-in-coroutine` is raised if one attempts to call `suspend` outside of a coroutine.
+
+`x-dead-coroutine` is raised if one attempts to resume a dead coroutine.
+
+`x-running-coroutine` is raised if one attempts to resume a running coroutine.
+
+A simple example of asymmetric coroutines in action is generating a Fibonacci sequence and printing it out, as shown below:
+
+```
+zscript-coroutine import
+
+: fibonacci-coroutine ( -- coroutine )
+  [:
+    drop
+    0 1 { x y }
+    x suspend drop
+    y suspend drop
+    begin
+      x y +
+      y to x
+      to y
+      y suspend drop
+    again
+  ;] make-coroutine
+;
+
+: run-test ( -- )
+  fibonacci-coroutine { co }
+  25 0 ?do 0 co resume . loop
+;
+```
+
+Executing `run-test` outputs:
+
+```
+0 1 1 2 3 5 8 13 21 34 55 89 144 233 377 610 987 1597 2584 4181 6765 10946 17711 28657 46368  ok
+```
+
+Another example of asymmetric coroutines, this time involving a coroutine being resumed by another coroutine, is as follows:
+
+```
+zscript-coroutine import
+
+: run-test
+  [:
+    .
+    [:
+      .
+      -1 suspend .
+      -2 suspend .
+      -3 suspend .
+      -4
+    ;] make-coroutine { co }
+    256 co resume .
+    -256 suspend .
+    257 co resume .
+    -257 suspend .
+    258 co resume .
+    -258 suspend .
+    -259
+  ;] make-coroutine { co }
+  0 co resume .
+  1 co resume .
+  2 co resume .
+  3 co resume .
+  4 co resume .
+;
+```
+
+Executing `run-test` outputs:
+
+```
+0 256 -1 -256 1 257 -2 -257 2 258 -3 -258 3 -259 coroutine is dead
+```
