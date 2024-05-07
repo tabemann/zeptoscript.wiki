@@ -685,13 +685,13 @@ Note that all of these words are applied recursively, to take care to not overfl
 
 ## Multitasking and message channels
 
-There is optional support for cooperative multitasking and message channels. Note that this is distinct from zeptoforth multitasking; all zeptoscript multitasking is cooperative rather than preemptive, round-robin rather than priority-scheduled, and takes place within a single zeptoforth task. Also, zeptoscript tasks all share the same physical data and return stacks in memory; when they are not actively executing their stack states are captured by saved states.
+There is optional support for cooperative multitasking, in the form of symmetric coroutines, asymmetric coroutines, and message channels. Note that this is distinct from zeptoforth multitasking; all zeptoscript multitasking is cooperative rather than preemptive, round-robin in the case of symmetric coroutines rather than priority-scheduled, and takes place within a single zeptoforth task. Also, zeptoscript tasks all share the same physical data and return stacks in memory; when they are not actively executing their stack states are captured by saved states.
 
 Message channels are queue channels with a fixed maximum size. When a task attempts to send a message on a full message channel it will block until a task receives a message from the message channel, freeing up space to enqueue is message; if the message channel was empty and there is a blocked receiving task it will wake up that task. Conversely, when a task attempts to receive a message on an empty message channel it will block until a task sends a message on the message channel, providing it a message to receive; if the message channel was full and there is a blocked sending task it will wake up that task.
 
-Cooperative multitasking is made available by loading `src/common/task.fs` and executing `zscript-task import` afterwards. Message channels are made available by loading `src/common/channel.fs` and executing `zscript-chan import` afterwards; note that `src/common/task.fs` must be loaded beforehand. Both of these are dependent upon `src/common/queue.fs` being loaded beforehand, and thus upon `src/common/list.fs` being loaded before that.
+Cooperative multitasking via symmetric coroutines is made available by loading `src/common/task.fs` and executing `zscript-task import` afterwards. Asymmetric coroutines are made available by loading `src/common/coroutine.fs` and executing `zscript-coroutine import`. Message channels are made available by loading `src/common/channel.fs` and executing `zscript-chan import` afterwards; note that `src/common/task.fs` must be loaded beforehand. Both symmetric coroutines and message channels are dependent upon `src/common/queue.fs` being loaded beforehand, and thus upon `src/common/list.fs` being loaded before that.
 
-Note that there is no "task" type. Rather inactive tasks consist of saved states and execution tokens, and the active task is simply the current execution context.
+Note that there is no "task" type. Rather inactive tasks consist of saved states and execution tokens, and the active task is simply the current execution context. However, there is a *coroutine* type for asymmetric coroutines.
 
 ### Multitasking
 
@@ -737,6 +737,52 @@ This outputs:
 ```
 
 and so on.
+
+### Asymmetric coroutines
+
+Asymmetric coroutines are created with `make-coroutine` ( *xt* -- *coroutine* ), which creates a new coroutine in a *suspended* state that will execute *xt* when it is resumed for the first time. *xt* will be passed an argument that is passed to `resume` the first time it is resumed. Once *xt* returns the final return value of the coroutine is returned by the last call to `resume` which invoked it and then it is in a *dead* state. Coroutines inherit their *coroutine-local* state from their parent coroutine or, if not created by another coroutine, from the global non-coroutine-local state.
+
+Asymmetric coroutines are *resumed* with `resume` ( *x* *coroutine* -- *x'* ). This resumes *coroutine*, passing control to the coroutine, such that *x* is returned by the last time it called `suspend`, or is passed to the coroutine's execution token the first time it is run. This in turn returns the *x'* passed in to `suspend` the next time it is called, or which is returned by the coroutine when it terminates. Note that `x-running-coroutine` will be raised if `resume` is called on a coroutine which is already in a *running* state, and `x-dead-coroutine` will be raised if `resume` is called on a coroutine which is in a dead state.
+
+Asymmetric coroutines are *suspended* with `suspend` ( *x* -- *x'* ). This suspends the current coroutine, returning control to the coroutine which last resumed it, such that *x* is returned by the last time `resume` was called on it, and returns the *x'* passed in the next time `resume` is called on it. Note that `x-not-in-coroutine` will be raised if `suspend` is called outside of a coroutine.
+
+The state of a coroutine can be gotten with `coroutine-state@` ( *coroutine* -- *state* ), which is one of `suspended`, `running`, or `dead`.
+
+The current coroutine can be called by calling `current-coroutine` ( -- *coroutine* ).
+
+The current coroutine-local state (or outside of a coroutine, non-coroutine-local state) is gotten with `coroutine-local@` ( -- *x* ) and is set with `coroutine-local!` ( *x* -- ).
+
+An example of asymmetric coroutines in action, to generate and print a Fibonacci sequence is:
+
+```
+zscript-coroutine import
+
+: fibonacci-coroutine ( -- coroutine )
+  [:
+    drop
+    0 1 { x y }
+    x suspend drop
+    y suspend drop
+    begin
+      x y +
+      y to x
+      to y
+      y suspend drop
+    again
+  ;] make-coroutine
+;
+
+: run-test ( -- )
+  fibonacci-coroutine { co }
+  25 0 ?do 0 co resume . loop
+;
+```
+
+Executing `run-test` outputs:
+
+```
+0 1 1 2 3 5 8 13 21 34 55 89 144 233 377 610 987 1597 2584 4181 6765 10946 17711 28657 46368  ok
+```
 
 ### Message channels
 
