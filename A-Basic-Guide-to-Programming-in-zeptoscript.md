@@ -434,6 +434,18 @@ which outputs:
 0 2 4 6 8 10  ok
 ```
 
+There are also the convenience words `#[` `]#` for constructing lists from elements on the stack, as seen here:
+
+```
+#[ 0 1 2 3 ]# ' 1+ map-list ' . iter-list
+```
+
+which outputs:
+
+```
+1 2 3 4  ok
+```
+
 ## Maps
 
 Maps are records which wrap underlying cell sequences which constitute unordered key-value associative arrays. They are implemented as hash tables, and must be initialized with a default size in elements, a hash function, and an equality functions. These are made available by compiling `src/common/map.fs` and then executing `zscript-map import`.
@@ -477,6 +489,18 @@ which outputs:
 bar 16 quux 65536 baz 256  ok
 ```
 
+There are also convenience words `#{` and `}#` for constructing *generic* maps, i.e. maps where the hash function is provided by `zscript-special-oo::hash` and the equality function is provided by `zscript-special-oo::equal?` provided `src/common/special_oo.fs` was compiled after `src/common/map.fs`. These words bracket pairs of keys and values, with keys preceding valus, and place the corresponding generic map, sized to the number of entries specified, on the stack. These is can be seen here:
+
+```
+#{ s" foo" 0 s" bar" 1 s" baz" 2 s" quux" 3 }# [: type space . ;] iter-map
+```
+
+which outputs:
+
+```
+baz 2 foo 0 bar 1 quux 3  ok
+```
+
 ## Sets
 
 Sets are like maps, but instead of being key-value associative arrays rather are unordered arrays of unique values. These are made available by compiling `src/common/set.fs` and then executing `zscript-set import`.
@@ -517,6 +541,18 @@ which outputs:
 
 ```
 foo bar baz  ok
+```
+
+There are also convenience words `#|` and `|#` for constructing *generic* sets, i.e. sets where the hash function is provided by `zscript-special-oo::hash` and the equality function is provided by `zscript-special-oo::equal?` provided `src/common/special_oo.fs` was compiled after `src/common/map.fs`. These words bracket values, and place the corresponding generic set, sized to the number of entries specified, on the stack. These is can be seen here:
+
+```
+#| s" foo" s" bar" s" baz" s" quux" |# [: type space ;] iter-set
+```
+
+which outputs:
+
+```
+baz foo bar quux  ok
 ```
 
 ## Queues
