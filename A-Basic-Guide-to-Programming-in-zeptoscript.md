@@ -162,6 +162,8 @@ Pairs of cell or byte sequences and slices can be concatenated into new cell or 
 
 Also, cell sequences or slices of cell or byte sequences or slices can be joined with intercalating cell or byte sequences into new cell or byte sequences with `join` ( *sequence-sequence* *join-sequence* -- *sequence'* ). In many use cases creating a sequence each sequence to be joined and then joining them all at once with `join` when one is done is much more efficient than individually concatenating pairs of sequences with `concat`. Note that only cells or bytes may be joined at a time; they cannot be mixed.
 
+Sequences and slices can be split into cell sequences of subsequences at delimiters with `split` ( *sequence* *xt* -- *sequence-sequence* ) where *xt* is ( *x* -- *delimiter?* ) or `spliti` ( *sequence* *xt* -- *sequence-sequence* ) where *xt* is ( *x* *index* -- *delimiter?* ). Note that the delimiters are not included in the output sequence of subsequences. Also note that the subsequences are not slices, so they do not retain references to the original sequence.
+
 Pairs of cell or byte sequences or slices can be zipped into new cell sequences of pairs with `zip` ( *sequence0* *sequence1* -- *sequence'* ). Note that the length of the resulting sequence is that of the shortest input. They may also be zipped in-place with `zip!` ( *dest-sequence* *sequence1* -- ). Note that with `zip!` both sequences must be equal in length. Note that cell and byte sequences can be mixed.
 
 Also, three cell or byte sequences or slices can be similarly zipped into a new cell sequence of triples with `zip3` ( *sequence0* *sequence1* *sequence2* -- *sequence'* ). Likewise, they may also be zipped in-place with `zip3!` ( *dest-sequence* *sequence1* *sequence2* -- ). Note that with `zip3!` all the sequences must be equal in length. Also note that cell and byte sequences can be mixed.
@@ -417,6 +419,8 @@ A list can be sorted to create a new list with `sort-list` ( *list* *xt* -- *lis
 A list can be tested as to whether a predicate applies to all elements with `all-list` ( *list* *xt* -- *all?* ), where *xt* is ( *element* -- *match?* ), or with `alli-list` ( *list* *xt* -- *all?* ), where *xt* is ( *element* *index* -- *match?* ) and *index* is indexed from zero; note that `true` will be returned for an empty list.
 
 A list can be tested as to whether a predicate applies to any element with `any-list` ( *list* *xt* -- *any?* ), where *xt* is ( *element* -- *match?* ), or with `anyi-list` ( *list* *xt* -- *any?* ), where *xt* is ( *element* *index* -- *match?* ) and *index* is indexed from zero; note that `false` will be returned for an empty list.
+
+List can be split into lists of sublist at delimiters with `split-list` ( *list* *xt* -- *list-list* ) where *xt* is ( *element* -- *delimiter?* ) or `spliti-list` ( *list* *xt* -- *list-list* ) where *xt* is ( *element* *index* -- *delimiter?* ). Note that the delimiters are not included in the output list of lists.
 
 An example of lists in action is:
 
