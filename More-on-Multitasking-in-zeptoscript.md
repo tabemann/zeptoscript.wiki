@@ -58,7 +58,7 @@ An example of this is:
 zscript-task import
 
 : run-test ( -- )
-  [: 16 0 ?do i . 250 ms loop terminate ;] schedule
+  [: 16 0 ?do i . 250 ms loop terminate ;] spawn
   start
 ;
 ```
