@@ -452,6 +452,8 @@ Maps are records which wrap underlying cell sequences which constitute unordered
 
 Maps are created with `make-map` ( *init-size* *hash-xt* *equal-xt* -- *map* ), where *init-size* is the initial size of the map in elements, *hash-xt* is a hash function of the signature ( *key* -- *hash* ), and *equal-xt* is an equality function of the signature ( *key0* *key1* -- *equal?* ). Note that while maps will be automatically expanded as needed, it is a good idea to give them a reasonable initial size to avoid having to reallocate the map and regenerate its keys' hashes and to reduce the chances of collisions.
 
+There is also `>generic-map` ( *keyn* *valuen* ... *key0* *value0* *count* -- *map* ) for constructing *generic* maps, i.e. maps where the hash function is provided by `zscript-special-oo::hash` and the equality function is provided by `zscript-special-oo::equal?` provided `src/common/special_oo.fs` was compiled after `src/common/map.fs`. *count* is the number of key-value pairs. The created map is sized to the number of key-value pairs specified, and will be resized if any key-value pairs are added afterwards.
+
 Key-value pairs are inserted into maps with `insert-map` ( *value* *key* *map* -- ). If there is already an entry of with *key* its value will be replaced.
 
 Key-value pairs are removed from maps with `remove-map` ( *key* *map* -- ). Note that maps are never shrunken, even when all the keys have been removed.
@@ -489,7 +491,7 @@ which outputs:
 bar 16 quux 65536 baz 256  ok
 ```
 
-There are also convenience words `#{` and `}#` for constructing *generic* maps, i.e. maps where the hash function is provided by `zscript-special-oo::hash` and the equality function is provided by `zscript-special-oo::equal?` provided `src/common/special_oo.fs` was compiled after `src/common/map.fs`. These words bracket pairs of keys and values, with keys preceding valus, and place the corresponding generic map, sized to the number of entries specified, on the stack. These is can be seen here:
+There are also convenience words `#{` and `}#` for constructing generic maps provided `src/common/special_oo.fs` was compiled after `src/common/map.fs`. These words bracket pairs of keys and values, with keys preceding values, and place the corresponding generic map, sized to the number of entries specified, on the stack. These is can be seen here:
 
 ```
 #{ s" foo" 0 s" bar" 1 s" baz" 2 s" quux" 3 }# [: type space . ;] iter-map
@@ -506,6 +508,8 @@ baz 2 foo 0 bar 1 quux 3  ok
 Sets are like maps, but instead of being key-value associative arrays rather are unordered arrays of unique values. These are made available by compiling `src/common/set.fs` and then executing `zscript-set import`.
 
 Sets are created with `make-set` ( *init-size* *hash-xt* *equal-xt* -- *set* ), where *init-size* is the initial size of the set in elements, *hash-xt* is a hash function of the signature ( *value* -- *hash* ), and *equal-xt* is an equality function of the signature ( *value0* *value1* -- *equal?* ). Note that while sets will be automatically expanded as needed, it is a good idea to give them a reasonable initial size to avoid having to reallocate the set and regenerate its values' hashes and to reduce the chances of collisions.
+
+There is also `>generic-set` ( *valuen* ... *value0* *count* -- *set* ) for constructing *generic* sets, i.e. sets where the hash function is provided by `zscript-special-oo::hash` and the equality function is provided by `zscript-special-oo::equal?` provided `src/common/special_oo.fs` was compiled after `src/common/set.fs`. *count* is the number of elements of the set specified on the stack. The resulting set is sized to the number of elements specified, and will be resized if any more elements are added.
 
 Values are inserted into sets with `insert-set` ( *value* *set* -- ). If there is already an entry of with *value* its value will be replaced.
 
@@ -543,7 +547,7 @@ which outputs:
 foo bar baz  ok
 ```
 
-There are also convenience words `#|` and `|#` for constructing *generic* sets, i.e. sets where the hash function is provided by `zscript-special-oo::hash` and the equality function is provided by `zscript-special-oo::equal?` provided `src/common/special_oo.fs` was compiled after `src/common/map.fs`. These words bracket values, and place the corresponding generic set, sized to the number of entries specified, on the stack. These is can be seen here:
+There are also convenience words `#|` and `|#` for constructing generic sets provided `src/common/special_oo.fs` was compiled after `src/common/set.fs`. These words bracket values, and place the corresponding generic set, sized to the number of entries specified, on the stack. These is can be seen here:
 
 ```
 #| s" foo" s" bar" s" baz" s" quux" |# [: type space ;] iter-set
