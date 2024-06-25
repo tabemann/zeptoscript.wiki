@@ -46,6 +46,8 @@ Files and directories' open states are kept track of, unlike with FAT32 filesyst
 
 The same file or directory can be opened multiple times and read or written to simultaneously. Note that there are certain operations that require a file to be opened only once at a given time, specifically `truncate-file`.
 
+Outstanding unwritten sectors in a filesystem can be written out to the physical media with `flush` ( *filesystem* -- ).
+
 ### Working with files
 
 A file that does not exist can be opened with `create-file` ( *path* *filesystem*|*directory* -- *file* ). As indicated, both filesystems and directories can have files created within them. Files are open when initially created
@@ -82,6 +84,8 @@ Both console output and console error output can be simultaneously redirected to
 
 ### Working with directories
 
+The root directory of a filesystem can be gotten with `root-dir@` ( *filesystem* -- *directory*); note that in that case the root directory must be closed when one is done with it.
+
 A directory that does not exist can be opened with `create-dir` ( *path* *filesystem*|*directory* -- *directory* ). As indicated, both filesystems and directories can have directories created within them. Directories are open when they have been initially created. The pseudo-directories `.` and `..` are automatically created by `create-dir`.
 
 A directory that already exists can be opened with `open-dir` ( *path* *filesystem*|*directory* -- *directory* ). As indicated, both filesystems and directories can have directories opened within them.
@@ -115,3 +119,49 @@ The creation date-time of a directory entry can be gotten with `create-date-time
 The modification date-time of a directory entry can be gotten with `modify-date-time@` ( *entry* -- *date-time* ).
 
 The size in bytes of a directory entry for a file can be gotten with `entry-file-size@` ( *entry* -- *bytes* ).
+
+## Using filesystem tools
+
+Filesystem tools are in the `zscript-fs-tools` module. They comprise a set of convenience words for working with filesystems, including things such as listing directories, dumping files to the console (whether as hexadecimal, ASCII, or raw data), executing the contents of files, copying files, creating and writing files, reading files, creating directories, removing files and directories, and renaming files and directories.
+
+Note that many of them look up files or directories by name each time they are invoked, so in many cases they are slower than using the more lower-level words appropriately.
+
+The filesystem tools have a notion of a *current filesystem*. The current filesystem can be set with `current-fs!` ( *filesystem* -- ) and gotten with `current-fs@` ( -- *filesystem* ).
+
+Listing a directory is accomplished with `list-dir` ( *path* -- ). This word will list each file and directory in a directory specified path including its name, creation date, modification date, and in the case of files, its size. Note that directories are indicated by a lack of a file extension and, in its place, a `/` after the directory name.
+
+Dumping files to the console as hexadecimal, along with ASCII, is accomplished with `dump-file` ( *path* -- ). This will list a file as 16 bytes at a time, complete with offset, bytes in hexadecimal, and bytes as ASCII. The same but with a specified offset and length in bytes is accomplished with `dump-file-window` ( *offset* *length* *path* -- ).
+
+Dumping files to the console as ASCII is accomplished with `dump-file-ascii` ( *path* -- ). This with list a file as 64 bytes at a time in ASCII, complete with offset. The same but with a specified offset and length in bytes is accomplished with `dump-file-ascii-window` ( *offset* *length* *path* -- ).
+
+Dumping files to the console as raw data without processing is accomplished with `dump-file-raw` ( *path* -- ). Note that this may have unexpected results, e.g. terminal programs such as zeptocom.js and picocom typically require CRLF newlines, while files likely will have LF endlines, resulting in "stair-stepping" rather than the expected output. The same but with a specified offset and length in bytes is accomplished with `dump-file-raw-window` ( *offset* *length* *path* -- ).
+
+Loading a file and executing it is accomplished with `included` ( *path* -- ), `include` ( "path" -- ), or `load-file` ( *file* -- ). These words differ only in that `included` takes a file path on the stack, `include` takes a file path as a token after it, and `load-file` takes a file object. Note that nested loading and executing of files is supported. Also note that `load-file` will close the provided file once it is complete.
+
+Copying a file is accomplished with `copy-file` ( *original-path* *new-path* -- ).
+
+Creating a file with specified data is accomplished with `create-file` ( *data* *new-path* -- ). Note that this has the same name as `zscript-fs::create-file`.
+
+Overwriting a file with specified data and truncating it afterwards is accomplished with `write-file` ( *data* *path* -- ). Note that this has the same name as `zscript-fs::write-file`.
+
+Overwriting a file with data at an offset without truncating it is accomplished with `write-file-window` ( *data* *offset* *path* -- ).
+
+Appending data to a file is accomplished with `append-file` ( *data* *path* -- ).
+
+Reading data from a file into a buffer starting at an offset in bytes is accomplished with `read-file` ( *buffer* *offset* *path* -- *bytes* ), where *buffer* is a byte sequence or slice and *bytes* is the number of bytes actually read, up to the size in bytes of *buffer*.
+
+Creating a directory is accomplished with `create-dir` ( *new-path* -- ). Note that this has the same name as `zscript-fs::create-dir`.
+
+Renaming a file or directory is accomplished with `rename` ( *path* *new-name* -- ). Note that this cannot move a file. Also note that this has the same name as `zscript-fs::rename`.
+
+Removing a file is accomplished with `remove-file` ( *path* -- ). Note that this has the same name as `zscript-fs::remove-file`.
+
+Removing an empty directory (except for the pseudo-directories `.` and `..`) is accomplished with `remove-dir` ( *path* -- ). Note that this has the same name as `zscript-fs::remove-dir`.
+
+Getting the size in bytes of a file is accomplished with `file-size@` ( *path* -- *bytes* ). Note that this has the same name as `zscript-fs::file-size@`.
+
+Getting whether a file or directory exists is accomplished with `exists?` ( *path* -- *exists?* ). Note that this has the same name as `zscript-fs::exists?`.
+
+Getting the file-hood of a directory entry is accomplished with `file?` ( *path* --- *file?* ). Note that this has the same name as `zscript-fs::file?`.
+
+Getting the directory-hood of a directory entry is accomplished with `dir?` ( *path* -- *directory?* ). Note that this has the same name as `zscript-fs::dir?`.
