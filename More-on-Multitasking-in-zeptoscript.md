@@ -131,19 +131,19 @@ symbol foo
   make-task-local
   0 foo task-local@ insert-map
   fork not if
-    10 0 ?do foo task-local@ find-map drop . yield loop
+    10 0 ?do foo task-local@ map@ . yield loop
     terminate
   then
   make-task-local
   16 foo task-local@ insert-map
   fork not if
-    10 0 ?do foo task-local@ find-map drop . yield loop
+    10 0 ?do foo task-local@ map@ . yield loop
     terminate
   then
   make-task-local
   256 foo task-local@ insert-map
   fork not if
-    10 0 ?do foo task-local@ find-map drop . yield loop
+    10 0 ?do foo task-local@ map@ . yield loop
     terminate
   then
   start
@@ -156,17 +156,29 @@ Executing `run-test` outputs:
 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256 0 16 256  ok
 ```
 
-## Message Channels
+## Bounded message channels
 
-Message channels are simple first-in-first-out (FIFO) queues permitting both blocking and non-blocking accesses, and also permitting "peeking" where the message at the head of the queue can be fetched without dequeuing it. Message channels have a fixed number of elements set when they are created, and receiving or peeking on an empty message queue and sending on a full message queue will block unless one is using non-blocking operations.
+Bounded message channels (which we will call simply *message channels* from here out), defined in `zscript-chan`, are simple first-in-first-out (FIFO) queues permitting both blocking and non-blocking accesses, and also permitting "peeking" where the message at the head of the queue can be fetched without dequeuing it. Message channels have a fixed number of elements set when they are created, and receiving or peeking on an empty message queue and sending on a full message queue will block unless one is using non-blocking operations.
 
-Message channels are created with `make-chan` ( *size* -- *channel* ), where *size* is the maximum number of permitted elements. Newly-created message channels are empty.
+Bounded message channels are created with `make-chan` ( *size* -- *channel* ), where *size* is the maximum number of permitted elements. Newly-created message channels are empty.
 
 Message channels are sent to with `send` ( *message* *channel* -- ) in a blocking fashion, or with `send-non-block` ( *message* *channel* -- *success?* ) in a non-blocking fashion. Note that `send-non-block` returns `true` for *success?* when a message was successfully sent, and `false` for *success?* when no message was sent.
 
 Message channels are received from with `recv` ( *channel* -- *message* ) in a blocking fashion, or with `recv-non-block` ( *channel* -- *message* *success?* ) in a non-blocking fashion. Note that `recv-non-block` returns `true` for *success?* when a message can be received, and `false` for *success?* along with `0` for *message* when no message is available.
 
 Message channels are peeked, i.e. fetching the message at the head of the queue without dequeuing it, with `peek` ( *channel* -- *message* ) in a blocking fashion, or with `peek-non-block` ( *channel* -- *message* *success?* ) in a non-blocking fashion. Note that `peek-non-block` returns `true` for *success?* when a message can be peeked, and `false` for *success?* along with `0` for *message* when no message is available.
+
+## Unbounded message channels
+
+Unbounded message channels, defined in `zscript-uchan`, are a special type of message channel that has no limit on the number of elements. Consequently, sends on unbounded message channels always return immediately, and never transfer control by themselves. This is important for things such as proper implementation of actors, but at the same time means that when sending messages it is important to at points call `zscript-task::yield` or another word that will call it such as `zscript-task::ms`, as the sent messages will otherwise never be handled, and memory usage will increase until the space in the heap is exhausted. On the other hand, receiving on unbounded message channels is blocking by default just like for bounded message channels.
+
+Unbounded message channels are created with `make-uchan` ( -- *uchannel* ). Newly created unbounded message channels are empty.
+
+Unbounded message channels are sent to with `send` ( *message* *uchannel* -- ). Unlike `zscript-chan::send` this does not block, as it immediately enqueues a message in an unbounded message channel's queue and returns control to its caller. There is no separate blocking and non-blocking words for this as a result.
+
+Unbounded message channels are received from with `recv` ( *uchannel* -- *message* ) in a blocking fashion, or with `recv-non-block` ( *uchannel* -- *message* *success?* ) in a non-blocking fashion. Note that `recv-non-block` returns `true` for *success?* when a message can be received, and `false` for *success?* along with `0` for *message* when no message is available.
+
+Unbounded message channels are peeked, i.e. fetching the message at the head of the queue without dequeuing it, with `peek` ( *uchannel* -- *message* ) in a blocking fashion, or with `peek-non-block` ( *uchannel* -- *message* *success?* ) in a non-blocking fashion. Note that `peek-non-block` returns `true` for *success?* when a message can be peeked, and `false` for *success?* along with `0` for *message* when no message is available.
 
 ## Producers and consumers
 
