@@ -72,7 +72,7 @@ Doubles may be converted to integral pairs with `double>2integral` ( *d* -- *x0*
 
 References are single-cell mutable values allocated in the heap that can contain any type of value. They are faster than sequences or slices to get and set because they require no indexing or bounds-checking.
 
-To create a reference one applies `ref` ( *x* -- *ref* ) to the value which it is to initially contain.
+To create a reference one applies `>ref` ( *x* -- *ref* ) to the value which it is to initially contain.
 
 To get the current value of a reference one applies `ref@` ( *ref* -- *x* ) to the reference.
 
@@ -84,7 +84,7 @@ An example of references in action is:
 global my-counter
 
 : counter
-  0 ref { my-count }
+  0 >ref { my-count }
   [: my-counter! 0 ;] save
   my-count ref@ +
   my-count ref@ 1+ my-count ref!
