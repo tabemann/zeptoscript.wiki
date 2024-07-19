@@ -16,6 +16,7 @@ The basic types that you will encounter in zeptoscript are as follows:
 * Symbols
 * Doubles
 * References
+* Weak references (with single weak reference and weak pair subtypes)
 * Cell sequences
 * Byte sequences (with normal and constant subtypes)
 * Slices (with cell, normal byte, and constant byte subtypes)
@@ -25,7 +26,7 @@ The basic types that you will encounter in zeptoscript are as follows:
 * Classes
 * Saved states
 
-All of these are included in the `zscript` module except for objects and classes, which are made available by compiling `src/common/oo.fs` and then executing `zscript-oo import`.
+All of these are included in the `zscript` module except for objects and classes, which are made available by compiling `src/common/oo.fs` and then executing `zscript-oo import`, and weak references, which are made available by compiling `src/common/weak.fs` and then executing `zscript-weak import`.
 
 ## Composite types
 
@@ -106,6 +107,8 @@ Weak references are values that encapsulate references to values that do not pro
 
 There are two types of weak reference value in zeptoforth, specifically single weak references and weak pairs. Single weak references are simply weak references, nothing more. Weak pairs, on the other hand, also have a strong reference, a.k.a. a "tail" because its purpose is to enable constructing linked lists of weak references.
 
+The following words are in the `zscript-weak` module:
+
 To construct a single weak reference one calls `>weak` ( *x* -- *weak* ) where *x* is the weakly referenced value.
 
 To construct a weak pair one calls `>weak-pair` ( *x* *y* -- *weak-pair* ) where *x* is the weakly referenced value and *y* is the strongly referenced value.
@@ -123,6 +126,56 @@ To test whether a weak reference is broken one calls `weak-broken?` ( *weak* -- 
 To get the strong reference of a weak pair one calls `weak-pair-tail@` ( *weak-pair* -- *x* ) with the weak pair.
 
 To set the strong reference of a weak pair one calls `weak-pair-tail!` ( *x* *weak-pair* -- ) where *weak-pair* is the weak pair and *x* is the value to set to its strong reference.
+
+An example of weak references in action is:
+
+```
+zscript-weak import  ok
+zscript-special-oo import  ok
+global foo  ok
+global bar  ok
+#( 0 1 2 3 )# foo!  ok
+foo@ >weak bar!  ok
+foo@ show type #( 0 1 2 3 )# ok
+bar@ weak@ show type #( 0 1 2 3 )# ok
+gc  ok
+bar@ weak@ show type #( 0 1 2 3 )# ok
+bar@ weak-broken? . 0  ok
+0 foo!  ok
+gc  ok         
+bar@ weak@ show type broken-weak ok
+bar@ weak-broken? . -1  ok
+#( 4 5 6 7 )# foo!  ok
+foo@ bar@ weak!  ok
+bar@ weak@ show type #( 4 5 6 7 )# ok
+```
+
+An example of weak pairs in action is:
+
+```
+zscript-weak import  ok
+zscript-special-oo import  ok
+global foo  ok
+global bar  ok
+#( 0 1 2 3 )# foo!  ok
+foo@ #( 4 5 6 7 )# >weak-pair bar!  ok
+foo@ show type #( 0 1 2 3 )# ok
+bar@ weak@ show type #( 0 1 2 3 )# ok
+bar@ weak-pair-tail@ show type #( 4 5 6 7 )# ok
+gc  ok
+bar@ weak@ show type #( 0 1 2 3 )# ok
+bar@ weak-broken? . 0  ok
+bar@ weak-pair-tail@ show type #( 4 5 6 7 )# ok
+0 foo!  ok
+gc  ok
+bar@ weak@ show type broken-weak ok
+bar@ weak-broken? . -1  ok
+bar@ weak-pair-tail@ show type #( 4 5 6 7 )# ok
+#( 8 9 10 11 )# bar@ weak!  ok
+bar@ weak@ show type #( 8 9 10 11 )# ok
+#( 12 13 14 15 )# bar@ weak-pair-tail!  ok
+bar@ weak-pair-tail@ show type #( 12 13 14 15 )# ok
+```
 
 ## Sequences and slices
 
