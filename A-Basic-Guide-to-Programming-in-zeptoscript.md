@@ -100,6 +100,30 @@ after which executing the following gets the following results (after the `.`'s)
 0 my-counter@ execute . 3  ok
 ````
 
+## Weak references
+
+Weak references are values that encapsulate references to values that do not protect those values from garbage collection. They also enable detecting when the referenced values have been garbage collected.
+
+There are two types of weak reference value in zeptoforth, specifically single weak references and weak pairs. Single weak references are simply weak references, nothing more. Weak pairs, on the other hand, also have a strong reference, a.k.a. a "tail" because its purpose is to enable constructing linked lists of weak references.
+
+To construct a single weak reference one calls `>weak` ( *x* -- *weak* ) where *x* is the weakly referenced value.
+
+To construct a weak pair one calls `>weak-pair` ( *x* *y* -- *weak-pair* ) where *x* is the weakly referenced value and *y* is the strongly referenced value.
+
+To test whether a value is a weak reference one calls `weak?` ( *x* -- *weak?* ) with the value.
+
+To test whether a value is a weak pair one calls `weak-pair?` ( *x* -- *weak-pair?* ) with the value.
+
+To get the weakly referenced value of a weak reference one calls `weak@` ( *weak* -- *x* ) with the weak reference. If the weak reference is broken `broken-weak` will be returned.
+
+To set the weakly referenced value of a weak reference one calls `weak!` ( *x* *weak* -- ) where *weak* is the weak reference and *x* is the value to set it to. Note that if `broken-weak` is passed in for *x* `weak-broken?` will return `false`.
+
+To test whether a weak reference is broken one calls `weak-broken?` ( *weak* -- *broken?* ) with the weak reference.
+
+To get the strong reference of a weak pair one calls `weak-pair-tail@` ( *weak-pair* -- *x* ) with the weak pair.
+
+To set the strong reference of a weak pair one calls `weak-pair-tail!` ( *x* *weak-pair* -- ) where *weak-pair* is the weak pair and *x* is the value to set to its strong reference.
+
 ## Sequences and slices
 
 Cell sequences are arrays of values in the form of cells. They have no limitations on what they may contain. Note that they cannot be resized once created, and concatenating them requires creating a new cell sequence and copying the full contents of the original sequences; hence if repeated prepending of elements is desired lists are a better choice (appending can be achieved by prepending each element and then, once complete, reversing the list). However, cell sequences are more space-efficient than lists and can be accessed at any index in O(1) time, so once creation is complete it may be desirable to convert a list to a cell sequence with `zscript-list::list>cells`. On the other hand, if creating sub-sequences is needed, using cell sequences from which slices, which will be discussed below, are created is desirable.
